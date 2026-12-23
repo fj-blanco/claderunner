@@ -1,6 +1,6 @@
 # CladeRunner · Beta 1
 
-[Open CladeRunner](https://fj-blanco.github.io/claderunner/) · [Download the offline page](https://github.com/fj-blanco/claderunner/releases/download/v1.0.0-beta.1.2/CladeRunner.html) · [Read the method](METHOD.md)
+[Open CladeRunner](https://fj-blanco.github.io/claderunner/) · [Download the offline page](https://github.com/fj-blanco/claderunner/releases/download/v1.0.0-beta.1.3/CladeRunner.html) · [Read the method](METHOD.md)
 
 CladeRunner traces a paternal line through the Y chromosome tree. The first screen shows a synthetic example on the FamilyTreeDNA tree. You can also select YFull. Drop a file onto **Open a file**, or paste signed SNPs and press **Predict** (Ctrl or Cmd + Enter). Switching trees clears the result and keeps pasted markers so you can run them again.
 
@@ -10,7 +10,11 @@ Try this in **Paste SNPs**.
 M269+ L23+ L51+ L11+ L151+ P312+ DF27+ U106- L21- Z195?
 ```
 
-A green **+** supports the derived allele. A red **−** supports the ancestral allele. An amber **?** marks evidence the caller set aside. A missing SNP has no vote. Select a branch to see its path, or search for a haplogroup or SNP name. The three counters filter the list. **Save TSV** exports all matched markers.
+The file panel shows the file name and the number of matched SNPs once the analysis finishes. Use **Replace file** for another sample or **Remove** to clear the result.
+
+The diagram shows a selection of nearby branches. Blue lines follow the prediction. Dotted lines skip intermediate branches. Select a branch to see its tested SNPs without changing the prediction.
+
+A blue **+** supports the derived allele. A red **−** supports the ancestral allele. An amber **?** marks evidence the caller set aside. A missing SNP has no vote. Select a branch to see its path, or search for a haplogroup or SNP name. The three counters filter the list. **Save TSV** exports all matched markers.
 
 The prediction can hinge on a single SNP. The stable branch shows how far the evidence still reaches when any one scored SNP is removed. A new reference tree, more coverage or a different error model can change both results.
 

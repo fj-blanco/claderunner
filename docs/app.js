@@ -16,33 +16,164 @@ function button(label, cls, action) {
   b.onclick = action
   return b
 }
-function grove() {
-  const graphic = $('grove')
-  function draw(tag, attrs) {
-    const node = document.createElementNS('http://www.w3.org/2000/svg', tag)
-    for (const [k,v] of Object.entries(attrs)) node.setAttribute(k,v)
-    graphic.append(node)
-  }
-  let seed = 28
-  const rand = () => (seed = seed * 16807 % 2147483647)/2147483647
-  const line = (x,y,x2,y2,lit) => {
-    const mid = x+(x2-x)*.38
-    draw('path',{d:'M'+x+' '+y+' H'+mid+' L'+(mid+Math.abs(y-y2))+' '+y2+' H'+x2,stroke:lit?'#cff899':'#78b0a3','stroke-width':lit?2:1,fill:'none',opacity:lit?1:.52})
-    draw('circle',{cx:x2,cy:y2,r:lit?3.6:1.75,fill:lit?'#cff899':'#7fb0a3'})
-  }
-  function fork(x,y,step,depth,lit) {
-    if (!depth) return
-    for (const d of [-1,1]) {
-      const x2 = x+76+rand()*19, y2 = y+d*step
-      const next = lit && d === (depth%2 ? -1 : 1)
-      line(x,y,x2,y2,next)
-      fork(x2,y2,step*.53,depth-1,next)
+// The diagram is a local view of the reference. Keep actual forks even when
+// the stretch between two tested nodes has no observations.
+function neighbourhood(center, columns) {
+  const chain = lineage(center)
+  const spine = new Set(chain)
+  const nearby = new Map()
+  for (const [node,sites] of byNode) {
+    if (spine.has(node)) continue
+    let child = node, steps = 1
+    while (!spine.has(parent[child])) {
+      child = parent[child]
+      steps++
+    }
+    const fork = parent[child]
+    const score = steps + chain.length - 1 - chain.indexOf(fork)
+    const previous = nearby.get(child)
+    if (!previous || score < previous.score ||
+        (score === previous.score && sites.length > previous.count)) {
+      nearby.set(child,{fork,node,score,count:sites.length})
     }
   }
-  line(0,104,72,104,true)
-  fork(72,104,51,5,true)
+  const options = [...nearby.values()].sort((a,b)=>a.score-b.score || b.count-a.count || a.node-b.node)
+  const main = new Set([center])
+  const tested = chain.filter(i=>i !== center && byNode.has(i)).reverse()
+  if (tested.length) main.add(tested[0])
+  else if (center) main.add(parent[center])
+  const neighbours = []
+  const budget = columns - (options.some(x=>x.fork===center) ? 1 : 0)
+  if (main.size < budget && spine.has(result.stable)) main.add(result.stable)
+  for (const option of options) {
+    if (neighbours.length === 3) break
+    if (!main.has(option.fork) && main.size >= budget) continue
+    main.add(option.fork)
+    neighbours.push(option)
+  }
+  for (const i of tested) {
+    if (main.size >= budget) break
+    main.add(i)
+  }
+  const path = chain.filter(i=>main.has(i))
+  const nodes = new Map()
+  for (const i of [...path,...neighbours.map(o=>o.node)]) nodes.set(i,{i,kids:[]})
+  for (let j=1;j<path.length;j++) nodes.get(path[j-1]).kids.push(nodes.get(path[j]))
+  for (const {fork,node} of neighbours) nodes.get(fork).kids.push(nodes.get(node))
+  return nodes.get(path[0])
 }
-grove()
+
+let chartCenter, chartColumns, chartNodes = new Map()
+function plot(center) {
+  const host = $('diagram')
+  const width = host.clientWidth
+  if (!width || !result) return
+  const columns = Math.max(3,Math.min(5,Math.floor(width/126)))
+  if (center === chartCenter && columns === chartColumns) return
+  chartCenter = center
+  chartColumns = columns
+  chartNodes.clear()
+  const root = neighbourhood(center,columns)
+  const onCall = new Set(result.tip === null ? [] : lineage(result.tip))
+  const visible = []
+  let row=0, depth=0
+  function place(node,level) {
+    depth = Math.max(depth,level)
+    node.level = level
+    visible.push(node)
+    if (!node.kids.length) node.y = row++
+    else {
+      node.kids.forEach(child=>place(child,level+1))
+      node.y = (node.kids[0].y+node.kids.at(-1).y)/2
+    }
+  }
+  place(root,0)
+  const svg = document.createElementNS('http://www.w3.org/2000/svg','svg')
+  svg.setAttribute('viewBox','0 0 1000 200')
+  svg.setAttribute('preserveAspectRatio','none')
+  svg.setAttribute('aria-hidden','true')
+  host.replaceChildren(svg)
+  host.style.height = Math.max(96,row*55)+'px'
+  const x = n => (n.level+.5)/(depth+1)
+  const y = n => (n.y+.5)/row
+  for (const node of visible) {
+    const i = node.i
+    for (const child of node.kids) {
+      const link = document.createElementNS(svg.namespaceURI,'path')
+      const a = 1000*x(node), b = 1000*x(child), mid = (a+b)/2
+      const top = 200*y(node), bottom = 200*y(child)
+      link.setAttribute('d','M'+a+' '+top+' C'+mid+' '+top+' '+mid+' '+bottom+' '+b+' '+bottom)
+      if (onCall.has(child.i)) link.classList.add('trace')
+      if (parent[child.i] !== i) link.classList.add('skipped')
+      svg.append(link)
+    }
+    const b = button('', 'fork', ()=>select(i,true))
+    b.dataset.node = i
+    b.style.left = (100*x(node))+'%'
+    b.style.top = (100*y(node))+'%'
+    b.style.maxWidth = (86/(depth+1))+'%'
+    b.classList.toggle('trace',onCall.has(i))
+    b.classList.toggle('predicted',i===result.tip)
+    b.append(el('span','branchName',names[i]))
+    const sites = byNode.get(i) || []
+    const counts = [0,0,0]
+    for (const s of sites) counts[state(s)]++
+    const line = el('span','tally')
+    if (sites.length===1 && sites[0].marker.length<=9) {
+      const k = state(sites[0])
+      line.append(el('span','s'+k,sites[0].marker+symbols[k]))
+    } else {
+      counts.forEach((v,k)=>{if (v) line.append(el('span','s'+k,symbols[k]+number(v)))})
+    }
+    if (line.childElementCount) b.append(line)
+    const summary = counts.map((v,k)=>v ? number(v)+' '+states[k].toLowerCase() : '').filter(Boolean)
+    const label = [names[i],i===result.tip?'prediction':'',i===result.stable?'stable branch':'',
+      ...summary,sites.length?'':'no tested SNPs'].filter(Boolean).join(', ')
+    b.title = label
+    b.setAttribute('aria-label',label)
+    host.append(b)
+    chartNodes.set(i,b)
+  }
+}
+
+function inspectBranch() {
+  const i = focusNode
+  for (const [node,b] of chartNodes) b.setAttribute('aria-pressed',String(node===i))
+  const home = i === (result.tip ?? 0)
+  $('toCall').hidden = home
+  $('diagramHint').hidden = !home
+  $('inspected').textContent = names[i]
+  $('direct').replaceChildren()
+  const sites = byNode.get(i) || []
+  if (!sites.length) $('direct').textContent = 'No SNPs tested on this branch'
+  let offset = 0
+  function next() {
+    for (const s of sites.slice(offset,offset+5)) $('direct').append(markerChip(s))
+    offset += 5
+    if (offset<sites.length) $('direct').append(button('+'+number(sites.length-offset)+' more','link',e=>{
+      e.currentTarget.remove()
+      next()
+    }))
+  }
+  next()
+}
+
+new ResizeObserver(()=>{
+  if (result && chartCenter !== undefined) {
+    const before = chartColumns
+    plot(chartCenter)
+    if (!chartNodes.has(focusNode)) plot(focusNode)
+    if (chartColumns !== before) inspectBranch()
+  }
+}).observe($('diagram'))
+
+function markerChip(s) {
+  const chip=el('span','chip s'+state(s),s.marker)
+  chip.append(el('b','',symbols[state(s)]))
+  chip.title=states[state(s)]+(s.key==='0'?'':' · Y '+s.key.slice(0,-2)+' · '+s.key.at(-2)+' → '+s.key.at(-1))
+  return chip
+}
+
 let names, parent, children, byNode, result, focusNode, filter, expanded, more, pendingDemo
 let worker
 function notify(text) {
@@ -52,7 +183,27 @@ function notify(text) {
 function busy(value) {
   for (const id of ['run','drop','example','reference','build','erase']) $(id).disabled = value
 }
+function showFile(state='', file) {
+  const reading = state === 'reading'
+  const failed = state === 'error'
+  if (state) drop.dataset.state = state
+  else delete drop.dataset.state
+  $('choose').hidden = $('fileHint').hidden = Boolean(state)
+  $('receipt').hidden = !state
+  $('fileActions').hidden = !state || reading
+  $('fileHeading').textContent = state ? 'Selected file' : 'Open a file'
+  if (file || !state) $('filename').textContent = $('filename').title = file?.name || ''
+  $('fileState').textContent = !state ? '' : reading ? 'Reading file…' : failed ? 'Couldn’t read file' : 'File loaded'
+  $('fileIcon').setAttribute('d', reading ? 'M12 6v6l4 2' : failed ? 'M8 8l8 8m0-8-8 8' : 'M7 12l3 3 7-7')
+  $('fileFacts').textContent = !state ? '' : reading ? 'Processing on this device' :
+    failed ? 'Check the file and genome build' : $('source').textContent
+  drop.title = state ? 'Replace file' : ''
+}
 function clear(keepText=false) {
+  showFile()
+  chartCenter = undefined
+  chartNodes.clear()
+  for (const id of ['diagram','direct','inspected']) $(id).replaceChildren()
   result = null
   $('filters').replaceChildren()
   $('pathTitle').textContent = 'SNP path'
@@ -68,6 +219,7 @@ function clear(keepText=false) {
 }
 function analyze(payload, example=false) {
   clear(!payload.file)
+  if (payload.file) showFile('reading',payload.file)
   $('markers').readOnly = true
   pendingDemo = example
   busy(true)
@@ -84,13 +236,17 @@ function start(showExample=true) {
   worker.onerror = () => {
     $('markers').readOnly = false
     $('reference').disabled = false
+    if (!$('receipt').hidden) showFile('error')
     notify('The reader could not start. Try the other tree or reload the page.')
   }
   worker.onmessage = ({data:r}) => {
     if (r.type === 'matches') return matches(r)
     $('markers').readOnly = false
     busy(false)
-    if (r.type === 'error') return notify(r.reason)
+    if (r.type === 'error') {
+      if (!$('receipt').hidden) showFile('error')
+      return notify(r.reason)
+    }
     if (r.type === 'ready') {
       names = r.names
       parent = r.parent
@@ -109,6 +265,7 @@ function start(showExample=true) {
       byNode.get(s.node).push(s)
     }
     $('source').textContent = (pendingDemo ? 'Synthetic example' : r.mode)+'  ·  '+number(r.sites.length)+' matched SNPs'
+    if (!$('receipt').hidden) showFile('loaded')
     $('tip').textContent = names[r.tip] || 'Unresolved'
     $('note').textContent = r.tip === null ? 'No branch has enough support.' :
       r.stable === r.tip ? 'This call holds when any one scored SNP is removed.' :
@@ -126,7 +283,8 @@ function start(showExample=true) {
     document.querySelector('.hero').hidden = document.querySelector('.workspace').hidden = false
     select(r.tip ?? 0)
     if (!pendingDemo && matchMedia('(max-width:720px)').matches) {
-      document.querySelector('.hero').scrollIntoView({block:'start'})
+      const target = $('receipt').hidden ? document.querySelector('.hero') : drop
+      target.scrollIntoView({block:'start'})
     }
   }
 }
@@ -135,7 +293,7 @@ function lineage(i) {
   while (i) {i=parent[i]; path.push(i)}
   return path.reverse()
 }
-function select(i) {
+function select(i,fromMap=false) {
   focusNode = i
   expanded = false
   more = false
@@ -144,7 +302,9 @@ function select(i) {
   $('matches').hidden = true
   tree()
   path()
-  if (matchMedia('(max-width:610px)').matches && $('pathTitle').getBoundingClientRect().top < 0) $('pathTitle').scrollIntoView()
+  if (!chartNodes.has(i) || i === (result.tip ?? 0)) plot(i)
+  inspectBranch()
+  if (!fromMap && matchMedia('(max-width:610px)').matches && $('pathTitle').getBoundingClientRect().top < 0) $('pathTitle').scrollIntoView()
 }
 function branch(i,cls) {
   const b = button(names[i], 'branch '+cls, ()=>select(i))
@@ -206,10 +366,7 @@ function path() {
         let at=0
         function markers() {
           for (const s of sites.slice(at,at+12)) {
-            const chip=el('span','chip s'+state(s),s.marker)
-            chip.append(el('b','',symbols[state(s)]))
-            chip.title=states[state(s)]+(s.key==='0'?'':' · Y '+s.key.slice(0,-2)+' · '+s.key.at(-2)+' → '+s.key.at(-1))
-            chips.append(chip)
+            chips.append(markerChip(s))
           }
           at+=12
           if (at<sites.length) chips.append(button('+'+(sites.length-at)+' more','link',e=>{e.currentTarget.remove();markers()}))
@@ -246,6 +403,11 @@ $('query').onkeydown = e => {
 }
 document.addEventListener('click',e=>{if (!e.target.closest('.search')) $('matches').hidden=true})
 $('jump').onclick = () => $('treeTitle').scrollIntoView({block:'start'})
+$('toCall').onclick = ()=>select(result.tip ?? 0,true)
+$('goPath').onclick = ()=>{
+  $('pathTitle').focus({preventScroll:true})
+  $('pathTitle').scrollIntoView({block:'start'})
+}
 $('home').onclick = ()=>select(result.tip ?? 0)
 $('export').onclick = () => {
   const lines=['branch\tsnp\tstate\tscore']
@@ -272,7 +434,11 @@ $('example').onclick = () => {
   analyze({text:demo},true)
 }
 const drop = $('drop')
-drop.onclick = () => $('file').click()
+drop.onclick = $('replace').onclick = () => $('file').click()
+$('remove').onclick = ()=>{
+  clear()
+  drop.focus()
+}
 function readFiles(files) {
   if (drop.disabled || !files.length) return
   if (files.length > 1) {
@@ -302,11 +468,11 @@ drop.ondrop = e => {
   readFiles(e.dataTransfer.files)
 }
 $('markers').oninput = () => {
-  if (result) clear(true)
+  if (result || !$('receipt').hidden) clear(true)
   else if (!$('run').disabled) notify('')
 }
 $('build').onchange = () => {
-  if (result && (result.mode.startsWith('VCF') || result.mode.startsWith('Genotypes'))) {
+  if (drop.dataset.state === 'error' || /^(VCF|Genotypes)/.test(result?.mode)) {
     clear(true)
     notify('Build changed. Open the file again to use this build.')
   }

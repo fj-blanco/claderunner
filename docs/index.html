@@ -6,13 +6,13 @@
 <meta name="referrer" content="no-referrer">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; worker-src 'self'; connect-src 'self'; style-src 'self'; img-src data:; base-uri 'none'; form-action 'none'">
 <title>CladeRunner · Y-DNA haplogroup predictor</title>
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23143c34'/%3E%3Cpath d='M9 5v12l7 7v4m0-4V13l7-7m-7 12h8' stroke='%23cef486' fill='none' stroke-width='3'/%3E%3C/svg%3E">
-<link rel="stylesheet" href="style.css?v=2">
-<script defer src="app.js?v=2"></script>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23153e77'/%3E%3Cpath d='M9 5v12l7 7v4m0-4V13l7-7m-7 12h8' stroke='%23aadaff' fill='none' stroke-width='3'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="style.css?v=3">
+<script defer src="app.js?v=3"></script>
 </head>
 <body>
 <header><div class="wrap bar">
-<div class="brand"><svg viewBox="0 0 36 36" aria-hidden="true"><rect width="36" height="36" rx="10" fill="#1b4550"/><path d="M17 29V15l8-8M17 24l-8-8V8m8 12h10" stroke="#ccf68d" stroke-width="2.4" fill="none"/><g fill="#ccf68d"><circle cx="25" cy="7" r="2.5"/><circle cx="9" cy="8" r="2.5"/><circle cx="27" cy="20" r="2.5"/></g></svg>CladeRunner </div>
+<div class="brand"><svg viewBox="0 0 36 36" aria-hidden="true"><rect width="36" height="36" rx="10" fill="#1c4b89"/><path d="M17 29V15l8-8M17 24l-8-8V8m8 12h10" stroke="#bde2ff" stroke-width="2.4" fill="none"/><g fill="#bde2ff"><circle cx="25" cy="7" r="2.5"/><circle cx="9" cy="8" r="2.5"/><circle cx="27" cy="20" r="2.5"/></g></svg>CladeRunner </div>
 <nav aria-label="Main"><a aria-current="page" href="#predictor">Predictor</a><button id="about">How it works</button><a href="https://github.com/fj-blanco/claderunner" target="_blank" rel="noopener noreferrer">GitHub ↗</a></nav>
 <small class="version">Beta 1</small>
 </div></header>
@@ -29,16 +29,30 @@
 <section class="card entry" aria-label="DNA input">
   <div class="file-input">
     <div class="field-title">
-      <h2>Open a file</h2>
+      <h2 id="fileHeading">Open a file</h2>
       <label class="setting">Build <select id="build"><option value="0">GRCh37 / hg19</option><option value="1">GRCh38 / hg38</option></select></label>
     </div>
     <input id="file" type="file" hidden>
     <button id="drop" disabled>
+      <span id="choose">
       <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 16V3m-5 5 5-5 5 5m-14 6v5a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-5"/></svg>
       <span><strong>Choose a file</strong> or drop it here</span>
       <span class="formats">VCF, VCF.gz, raw DNA, SNP list or JSON report</span>
+      </span>
+      <span id="receipt" aria-live="polite" hidden>
+        <span class="fileSummary">
+          <svg aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path id="fileIcon" d="M7 12l3 3 7-7"/></svg>
+          <strong id="fileState"></strong>
+        </span>
+        <bdi id="filename"></bdi>
+        <span id="fileFacts" class="formats"></span>
+      </span>
     </button>
-    <p class="hint">One sample per file. For BAM, use the <a target="_blank" rel="noreferrer" href="https://github.com/fj-blanco/claderunner#bam">local reader ↗</a></p>
+    <div id="fileActions" hidden>
+      <button id="replace" class="link">Replace file</button>
+      <button id="remove" class="link">Remove</button>
+    </div>
+    <p id="fileHint" class="hint">One sample per file. For BAM, use the <a target="_blank" rel="noreferrer" href="https://github.com/fj-blanco/claderunner#bam">local reader ↗</a></p>
   </div>
   <span class="or" aria-hidden="true">or</span>
   <div class="marker-input">
@@ -55,40 +69,28 @@
   </div>
 </section>
 <p id="status" role="status">Opening the Y tree…</p>
-<section class="hero" aria-label="Prediction" aria-live="polite" hidden>
-<svg id="grove" viewBox="0 0 540 190" preserveAspectRatio="xMaxYMid slice" aria-hidden="true"></svg>
-<svg id="fold" viewBox="0 0 128 112" aria-hidden="true">
-  <g stroke="#102d3a" stroke-width=".45" stroke-linejoin="round">
-    <path d="M32 54 13 43 2 31 9 57 3 76 25 61Z" fill="#97aaa9"/>
-    <path d="M32 54 2 31 18 57Z" fill="#eee9d6"/>
-    <path d="M34 59 21 78 35 103 29 79 49 68Z" fill="#94a7ae"/>
-    <path d="M60 69 84 78 101 69 86 83 66 81Z" fill="#8b9b9d"/>
-    <path d="M32 52 71 55 61 78 33 67 22 62Z" fill="#bfced1"/>
-    <path d="M32 52 71 55 47 64Z" fill="#f1f0e2"/>
-    <path d="M22 62 32 52 47 64 25 82 12 104 15 81Z" fill="#e1e6dd"/>
-    <path d="M22 62 32 52 25 82 12 104 15 81Z" fill="#adbec3"/>
-    <path d="M25 82 32 52 47 64Z" fill="#f5f1df"/>
-    <path d="M47 64 71 55 84 62 74 75 55 77Z" fill="#d9e3dd"/>
-    <path d="M55 77 74 75 88 104 68 84Z" fill="#f4efdd"/>
-    <path d="M55 77 68 84 88 104 66 90Z" fill="#98afb4"/>
-    <path d="M51 53 73 30 88 23 84 62 65 72Z" fill="#d9e0db"/>
-    <path d="M51 53 73 30 88 23 65 57Z" fill="#f8f2de"/>
-    <path d="M65 57 88 23 84 62 65 72Z" fill="#a0b7bc"/>
-    <path d="M65 57 88 23 73 61 65 72Z" fill="#c6d6d6"/>
-    <path d="M74 30 73 13 87 28Z" fill="#b9c9ca"/>
-    <path d="M81 26 84 11 92 28Z" fill="#e6eadf"/>
-    <path d="M88 25 126 2 94 32Z" fill="#ffd49a"/>
-    <path d="M88 25 126 2 91 29Z" fill="#fff3d4"/>
-    <path d="M78 32 90 23 108 39 104 46 89 40Z" fill="#f4f1de"/>
-    <path d="M78 32 94 34 104 46 89 40Z" fill="#acbec0"/>
-    <path d="M94 34 108 39 104 46Z" fill="#d1d9cf"/>
-  </g>
-</svg>
-<div class="inside">
-<div class="data"><span id="source"></span><button id="reset">New sample ↑</button></div>
-<h2 id="tip"></h2>
-<p id="note"></p>
-</div>
+<section class="hero" aria-label="Prediction" hidden>
+  <div class="inside">
+    <div aria-live="polite">
+      <div class="data" id="source"></div>
+      <h2 id="tip"></h2>
+      <p id="note"></p>
+    </div>
+    <button id="reset">New sample ↑</button>
+  </div>
+  <section class="overview" aria-label="Interactive branch diagram">
+    <div class="map-header">
+      <h3>Branch evidence</h3>
+      <button id="toCall" class="link" hidden>Back to prediction</button>
+      <span id="diagramHint">Select a branch to see its SNPs</span>
+    </div>
+    <div id="diagram"></div>
+    <div class="inspect">
+      <strong id="inspected"></strong>
+      <div id="direct" aria-live="polite"></div>
+      <button class="link" id="goPath">SNP path ↓</button>
+    </div>
+  </section>
 </section>
 <p id="meta" hidden></p>
 <div class="workspace" hidden>
@@ -98,7 +100,7 @@
 <div id="tree"></div>
 </section>
 <section class="card">
-<div class="top"><h2 id="pathTitle">SNP path</h2><button class="link" id="jump">Y tree ↓</button><button class="link" id="export">Save TSV ↓</button></div>
+<div class="top"><h2 id="pathTitle" tabindex="-1">SNP path</h2><button class="link" id="jump">Y tree ↓</button><button class="link" id="export">Save TSV ↓</button></div>
 <div class="legend" id="filters"></div>
 <div id="path"></div>
 </section>
@@ -107,8 +109,9 @@
 </main>
 <dialog id="modal" aria-labelledby="help-title"><button class="close" aria-label="Close">×</button>
 <div id="help"><h2 id="help-title">Reading the tree</h2>
-<p>Each branch has a set of DNA changes called SNPs. A green + means you carry the change. A red − means the older form was observed. An amber ? marks a result we couldn’t use. Missing markers stay blank.</p>
+<p>Each branch has a set of DNA changes called SNPs. A blue + means you carry the change. A red − means the older form was observed. An amber ? marks a result we couldn’t use. Missing markers stay blank.</p>
 <p>The prediction is the deepest branch with direct support and more than half of the model weight in its subtree. The stable branch still qualifies if you remove any one scored SNP, holding the calibration fixed.</p>
+<p>The diagram shows nearby tested branches. Blue lines trace the prediction. Dotted lines skip intermediate branches. Select a branch to check the SNPs observed there. A missing test is never counted as negative.</p>
 <p>Switching reference trees clears your result. Select a branch to see the markers along its path. Other tested branches appear below it. Choosing a different branch only changes the view.</p>
 <p>This is an experimental estimate of one paternal line. Sparse coverage, sequencing errors and missing branches can change the result.</p>
 <p>Files are read in this tab. The site has no analytics. Saved reports contain genetic data. Keep them private.</p>
