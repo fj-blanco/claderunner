@@ -1,0 +1,13 @@
+.cache/
+.venv/
+.ruff_cache/
+__pycache__/
+*.bam
+*.bai
+*.cram
+*.vcf*
+*.json
+*.tsv
+*.csv
+.env*
+/target/

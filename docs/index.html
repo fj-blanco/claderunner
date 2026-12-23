@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; worker-src 'self'; connect-src 'self'; style-src 'self'; img-src data:; base-uri 'none'; form-action 'none'">
+<title>CladeRunner · Y-DNA haplogroup predictor</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23143c34'/%3E%3Cpath d='M9 5v12l7 7v4m0-4V13l7-7m-7 12h8' stroke='%23cef486' fill='none' stroke-width='3'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="style.css">
+<script defer src="app.js?v=8704"></script>
+</head>
+<body>
+<header><div class="wrap bar">
+<div class="brand"><svg viewBox="0 0 36 36" aria-hidden="true"><rect width="36" height="36" rx="10" fill="#133c35"/><path d="M17 29V15l8-8M17 24l-8-8V8m8 12h10" stroke="#ccf68d" stroke-width="2.4" fill="none"/><g fill="#ccf68d"><circle cx="25" cy="7" r="2.5"/><circle cx="9" cy="8" r="2.5"/><circle cx="27" cy="20" r="2.5"/></g></svg>CladeRunner <small>Beta 1</small></div>
+<nav><button id="about">How it works</button><a href="https://github.com/fj-blanco/claderunner" target="_blank" rel="noopener noreferrer">GitHub ↗</a></nav>
+</div></header>
+<main class="wrap">
+<div class="tools">
+<div><h1>Y-DNA haplogroup</h1><p class="privacy"><svg aria-hidden="true" viewBox="0 0 16 16"><rect x="3" y="7" width="10" height="8" rx="2"/><path d="M5 7V5a3 3 0 0 1 6 0v2"/></svg> Your file stays on this device.</p></div>
+<div class="actions">
+<select aria-label="Reference tree" title="Changing reference clears your result" id="reference" disabled><option value="ftdna">FTDNA</option><option value="yfull">YFull</option></select>
+<button class="border" id="paste" disabled>Paste SNPs</button>
+<button class="primary" id="open" disabled><svg aria-hidden="true" viewBox="0 0 18 18"><path d="M2 14V5h5l2 2h7v7a1 1 0 0 1-1 1H3a1 1 0 0 1-1-1Z"/></svg>Open file</button>
+</div>
+</div>
+<p id="status" role="status">Opening the Y tree…</p>
+<section class="hero" aria-label="Prediction" hidden>
+<svg id="grove" viewBox="0 0 540 190" preserveAspectRatio="xMaxYMid slice" aria-hidden="true"></svg>
+<div class="inside">
+<div class="data"><span id="source"></span><button id="reset">Clear</button></div>
+<h2 id="tip"></h2>
+<p id="note"></p>
+</div>
+</section>
+<p id="meta" hidden></p>
+<div class="workspace" hidden>
+<section class="card">
+<div class="top"><h2 id="treeTitle">Y tree</h2><button class="link" id="home">Back to prediction</button></div>
+<div class="search"><svg aria-hidden="true" viewBox="0 0 20 20"><circle cx="8" cy="8" r="5.5"/><path d="m12 12 5 5"/></svg><input id="query" type="search" autocomplete="off" placeholder="Find a branch or SNP" aria-label="Find a branch or SNP"><div id="matches" hidden></div></div>
+<div id="tree"></div>
+</section>
+<section class="card">
+<div class="top"><h2 id="pathTitle">SNP path</h2><button class="link" id="jump">Y tree ↓</button><button class="link" id="export">Save TSV ↓</button></div>
+<div class="legend" id="filters"></div>
+<div id="path"></div>
+</section>
+</div>
+<footer><span id="credit"></span><button class="link" id="example" disabled>Load example</button></footer>
+</main>
+<dialog id="modal"><button class="close" aria-label="Close">×</button>
+<div id="signed" hidden><h2>Paste SNPs</h2><p>Use + for positive, − for negative and ? for uncertain. Separate markers with spaces or commas.</p>
+<textarea id="markers" spellcheck="false" autocomplete="off" aria-label="Signed SNPs" placeholder="M269+ L23+ P312+ DF27+ L21− Z195?"></textarea>
+<button id="run" class="primary">Trace path</button></div>
+<div id="pick" hidden><h2>Open a DNA file</h2><p>Choose a single-sample VCF, a raw genotype table or a list of signed SNPs. Plain text and gzip are supported.</p>
+<label for="build">Genome build</label><select id="build"><option value="0">GRCh37 / hg19</option><option value="1">GRCh38 / hg38</option></select>
+<p>For a BAM, run the <a target="_blank" rel="noreferrer" href="https://github.com/fj-blanco/claderunner#bam">local reader</a> first and open its JSON report here.</p>
+<input id="file" type="file" hidden><button id="choose" class="primary">Choose file</button></div>
+<div id="help" hidden><h2>Reading the tree</h2>
+<p>Each branch has a set of DNA changes called SNPs. A green + means you carry the change. A red − means the older form was observed. An amber ? marks a result we couldn’t use. Missing markers stay blank.</p>
+<p>The prediction is the deepest branch with direct support and more than half of the model weight in its subtree. The stable branch still qualifies if you remove any one scored SNP, holding the calibration fixed.</p>
+<p>Switching reference trees clears your input. Select a branch to see the markers along its path. Other tested branches appear below it. Choosing a different branch only changes the view.</p>
+<p>This is an experimental estimate of one paternal line. Sparse coverage, sequencing errors and missing branches can change the result.</p>
+<p>Files are read in this tab. The site has no analytics. Saved reports contain genetic data. Keep them private.</p>
+<p><a target="_blank" rel="noreferrer" href="https://github.com/fj-blanco/claderunner/blob/main/METHOD.md">Method and limitations ↗</a></p>
+<p id="rights">Tree and SNP names adapted from <a target="_blank" rel="noreferrer" href="https://github.com/YFullTeam/YTree">YFull YTree</a> under <a target="_blank" rel="noreferrer" href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>. The default index uses the <a target="_blank" rel="noreferrer" href="https://www.familytreedna.com/public/y-dna-haplotree">FamilyTreeDNA public Y tree</a>, release 8704. YFull positions and alleles adapted from <a target="_blank" rel="noreferrer" href="https://github.com/genid/Yleaf">Yleaf</a> under <a href="GPL-3.txt" target="_blank" rel="noreferrer">GPL v3</a>. No endorsement implied.</p>
+</div></dialog>
+</body></html>
