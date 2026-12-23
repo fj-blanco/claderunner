@@ -1,18 +1,24 @@
 // CladeRunner. The worker holds the reference and the current request only.
 'use strict'
-let names, parent, nodes, labels, alleles, aliases, coordinates, engine, reference
+let names, parent, nodes, labels, alleles, aliases, coordinates, engine, reference, shared
 const simple = Math.log(99)
+
+async function unpack(module, key) {
+  const sections = WebAssembly.Module.customSections(module,key)
+  if (sections.length !== 1) throw Error('This reference is missing. Reload the page.')
+  const stream = new Blob(sections).stream().pipeThrough(new DecompressionStream('deflate'))
+  return new Response(stream).arrayBuffer()
+}
 
 async function load(key) {
   reference = key === 'yfull' ? 'yfull' : 'ftdna-8704'
-  const bytes = self.moduleBytes || await (await fetch('claderunner.wasm')).arrayBuffer()
+  const bytes = self.moduleBytes || await (await fetch('claderunner.wasm?v=4')).arrayBuffer()
   const module = await WebAssembly.compile(bytes)
   engine = (await WebAssembly.instantiate(module)).exports
-  const sections = WebAssembly.Module.customSections(module,reference)
-  if (sections.length !== 1) throw Error('This reference is missing. Reload the page.')
-  const stream = new Blob(sections).stream().pipeThrough(new DecompressionStream('deflate'))
-  const raw = await new Response(stream).arrayBuffer()
+  const raw = await unpack(module,reference)
   const [n,k] = new Uint32Array(raw,0,2)
+  shared = new Uint8Array(await unpack(module,reference+'-shared'))
+  if (shared.length !== k) throw Error('This marker index is incomplete.')
   parent = new Uint32Array(raw,8,n)
   nodes = new Uint32Array(raw,8+4*n,k)
   alleles = [new Uint32Array(raw,8+4*(n+k),k), new Uint32Array(raw,8+4*(n+2*k),k)]
@@ -225,9 +231,13 @@ async function analyze({text, file, build}) {
     }
   }
   if (!seen.size) throw Error('No matching Y markers. Check the build or try signed SNPs such as M269+ P312+.')
+  const primary = reference==='yfull' ? 'Yleaf' : 'FTDNA'
+  const other = reference==='yfull' ? 'FTDNA' : 'Yleaf'
   const sites = Array.from(seen, ([id,{x,label}]) => {
     const node=nodes[id], markers=labels[id]
-    return {node, marker:label || markers.split('/')[0], weight:polarize(x), key:coordinate(id,build)}
+    const key=coordinate(id,build)
+    const source=key==='0' ? '' : (shared[id] & (1<<build)) ? other : primary
+    return {node, marker:label || markers.split('/')[0], weight:polarize(x), key, source}
   })
   sites.sort((a,b) => a.node-b.node)
   postMessage({type:'result', sites, skipped, mode, calibration, holdout, percent, ...place(sites)})

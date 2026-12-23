@@ -94,6 +94,7 @@ def build():
         for a in s.split("/")
     )
     indices = []
+    rejected = {}
     stats = {}
     for build, filename, lower, upper in [
         (37, "hg19.txt", 2649520, 59034050),
@@ -102,10 +103,15 @@ def build():
         counts = Counter()
         locations, reverse = {}, {}
         ambiguous = set()
+        claimed = set()
+        seen = set()
         for row in (CACHE / filename).read_text().splitlines():
             chrom, alias, old, pos, _, a, d = row.split("\t")
             k = by_alias.get(alias.upper())
             pos = int(pos)
+            claimed.add(pos)
+            if k is not None:
+                seen.add(k)
             counts["rows"] += 1
             if (
                 pos <= lower
@@ -127,6 +133,11 @@ def build():
             locations[k] = (pos, a, d)
         safe = {k: v for k, v in locations.items() if v[0] not in ambiguous}
         assert len({v[0] for v in safe.values()}) == len(safe)
+        # A filtered claim is not an empty slot for the other provider.
+        rejected[build] = {
+            "positions": sorted(claimed.difference(v[0] for v in safe.values())),
+            "markers": sorted(loci[k][1] for k in seen - safe.keys() - omit),
+        }
         indices.append(safe)
         counts["mapped"] = len(safe)
         stats[build] = dict(counts)
@@ -147,6 +158,7 @@ def build():
         parents=parents,
         sources=[YFULL, YLEAF],
         stats=stats,
+        rejected=rejected,
         markers=len(rows),
     )
     payload = json.dumps(header, separators=(",", ":")) + "\n" + "\n".join(rows)

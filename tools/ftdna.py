@@ -10,7 +10,7 @@ from pathlib import Path
 
 from pyliftover import LiftOver
 
-OUT = Path(__file__).resolve().parents[1] / "docs"
+OUT = Path(__file__).resolve().parents[1] / ".cache"
 LIMITS = {37: (2649520, 59034050), 38: (2781479, 56887903)}
 SOURCE = "https://www.familytreedna.com/public/y-dna-haplotree/get"
 CHAIN = "14a712e8e147d9fc8e9d87d51977b46f6f8ddb93efbe5d0843d86b6205f587b1"
@@ -125,9 +125,15 @@ def build(src, chain_path):
     del data
     chain = LiftOver(str(chain_path))
 
+    claimed = set()
+    attempted = set()
+
     def mapped():
         for k, coord in hg38.items():
             hits = chain.convert_coordinate("chrY", int(coord[:-2]) - 1)
+            if hits:
+                attempted.add(k)
+                claimed.update(p + 1 for chrom, p, *_ in hits if chrom == "chrY")
             if hits and len(hits) == 1 and hits[0][0] == "chrY" and hits[0][2] == "+":
                 yield k, hits[0][1] + 1, coord[-2], coord[-1]
 
@@ -139,6 +145,13 @@ def build(src, chain_path):
             sources=[SOURCE, CHAIN],
             names=names,
             parents=parents,
+            rejected={
+                37: {
+                    "positions": sorted(claimed.difference(int(s[:-2]) for s in hg19.values())),
+                    "markers": sorted(attempted - hg19.keys()),
+                },
+                38: {"positions": [], "markers": []},  # Every retained marker has GRCh38.
+            },
         ),
         groups,
         {37: hg19, 38: hg38},

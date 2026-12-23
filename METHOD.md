@@ -2,6 +2,17 @@
 
 Imagine a sample with strong support for a branch and only one positive SNP on its child. A single error could move the call back to the parent. CladeRunner reports both the deepest supported placement and the deepest branch that survives removing any one SNP.
 
+## Shared SNP coordinates
+
+A branch belongs to one tree. A genomic position can be useful on both. The [catalogue builder](tools/catalogue.py) matches markers before the browser or desktop reader sees a sample. It has no access to branch assignments, sample calls or evaluation labels.
+
+1. Look for an exact SNP name or synonym after the source builders have normalized names and removed recurring groups. Both groups must resolve uniquely to each other.
+2. Reject a pair if either name had a rejected mapping, the ancestral and derived alleles disagree, or both panels give different positions for the same assembly.
+3. Fill only a missing position on the same assembly. Keep occupied and previously rejected positions unavailable. Check that the chromosome Y reference base is one of the two alleles.
+4. Keep each tree’s existing marker ID, branch and parent. A borrowed coordinate can never become a donor. One position can contribute at most one observation to the selected tree.
+
+The module records the source separately for each assembly. All native positions are retained. The catalogue does not merge branch names or assume that two branches with a common marker are equivalent.
+
 ## One score per site
 
 For a biallelic marker $j$, let $A_j$ be the ancestral allele, $D_j$ the derived allele and $O_j$ the observations. The raw score is

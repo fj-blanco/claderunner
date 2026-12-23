@@ -1,6 +1,6 @@
 # CladeRunner · Beta 1
 
-[Open CladeRunner](https://fj-blanco.github.io/claderunner/) · [Download the offline page](https://github.com/fj-blanco/claderunner/releases/download/v1.0.0-beta.1.3/CladeRunner.html) · [Read the method](METHOD.md)
+[Open CladeRunner](https://fj-blanco.github.io/claderunner/) · [Download the offline page](https://github.com/fj-blanco/claderunner/releases/download/v1.0.0-beta.1.4/CladeRunner.html) · [Read the method](METHOD.md)
 
 CladeRunner traces a paternal line through the Y chromosome tree. The first screen shows a synthetic example on the FamilyTreeDNA tree. You can also select YFull. Drop a file onto **Open a file**, or paste signed SNPs and press **Predict** (Ctrl or Cmd + Enter). Switching trees clears the result and keeps pasted markers so you can run them again.
 
@@ -59,7 +59,7 @@ Open [the local page](http://127.0.0.1:8000/). Run `node tests/reader.mjs` with 
 
 Both reference indexes are compressed inside the WebAssembly module. The Python reader uses those same indexes. The [offline builder](tools/offline.py) embeds the module, reader and interface in one HTML file.
 
-To rebuild the module, first generate the two intermediate tables under `.cache` as described in [NOTICE.md](NOTICE.md). With Rust installed, run
+To rebuild the module, first prepare the two native panels and chromosome Y sequences under `.cache` as described in [NOTICE.md](NOTICE.md). With Rust installed, run
 
 ```sh
 rustup target add wasm32-unknown-unknown
@@ -77,7 +77,11 @@ The default is the FamilyTreeDNA public Y tree, release **8704** from 18 Decembe
 | Reference | Nodes including root | GRCh37 positions | GRCh38 positions |
 | --- | ---: | ---: | ---: |
 | FamilyTreeDNA 8704 | 112,881 | 788,330 | 813,260 |
-| YFull 14.08.0 | 44,271 | 172,601 | 174,175 |
+| YFull 14.08.0 | 44,271 | 347,178 | 352,223 |
+
+The trees share SNP coordinates. The selected tree still determines which branch gets each observation. For example, a SNP can have a name in YFull and a position in FamilyTreeDNA. When the [catalogue checks](METHOD.md#shared-snp-coordinates) pass, CladeRunner can read that SNP from a VCF on either tree. Hover over the SNP or look at `coordinate_source` in the TSV to see where the position came from.
+
+Saved BAM reports keep their original marker IDs and observations. To include newly mapped positions, run the BAM reader again with the updated module.
 
 Both trees are bundled. CladeRunner never queries a DNA provider while you work. A branch may have a name and no mapped positions. These are fixed snapshots. A provider’s current tree may differ.
 

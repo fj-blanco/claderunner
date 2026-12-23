@@ -17,7 +17,7 @@ def build(dest):
     app = (root / "app.js").read_text()
     app = "const module64 = " + json.dumps(module) + ";\n" + app
     app = app.replace(
-        "new Worker('worker.js?v=8704')",
+        "new Worker('worker.js?v=4')",
         """(() => {const url=URL.createObjectURL(new Blob(["self.moduleBytes=Uint8Array.from(atob('",module64,"'),x=>x.charCodeAt(0));", """
         + json.dumps(worker)
         + "],{type:'text/javascript'}));const w=new Worker(url); URL.revokeObjectURL(url);return w})()",
@@ -40,7 +40,7 @@ def build(dest):
     index = index.replace(
         '<link rel="stylesheet" href="style.css?v=3">', "<style>" + style + "</style>"
     )
-    index = index.replace('<script defer src="app.js?v=3"></script>', "")
+    index = index.replace('<script defer src="app.js?v=4"></script>', "")
     index = index.replace("</body>", "<script>" + app + "</script></body>")
     license_text = escape((root / "GPL-3.txt").read_text())
     index = index.replace(

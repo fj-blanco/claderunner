@@ -38,6 +38,20 @@ assert.equal((await vcf('##contig=<ID=Y,length=59373566>\n'+header+body,1)).type
 response = await vcf(header+body.replace('22157311','19995425'),1)
 assert.equal(names[response.tip], 'R-P312')
 
+// The same physical SNP belongs to a YFull branch on both genome builds.
+for (const [build, pos] of [[0, 5901943], [1, 6033902]]) {
+  const row = 'Y\t'+pos+'\t.\tG\tA\t.\tPASS\t.\tGT:AD:GQ\t1:0,3:60\n'
+  const call = await vcf(header+row,build)
+  assert.equal(names[call.sites[0].node], 'R-YP4141')
+  assert.ok(call.sites[0].weight > 0)
+  assert.equal(call.sites[0].marker, 'FT258')
+  assert.equal(call.sites[0].source, 'FTDNA')
+  const second = row.replace(String(pos), build ? '3544879' : '3412920').replace('G\tA','T\tC')
+  assert.equal(names[(await vcf(header+second+row,build)).tip], 'R-YP4141')
+  assert.equal((await vcf(header+row+row,build)).sites[0].weight, 0)
+}
+assert.equal((await vcf(header+body)).sites[0].source,'Yleaf')
+
 const ft = await ask({init:true,reference:'ftdna'})
 assert.equal(ft.names.length,112881)
 assert.equal(ft.names[(await vcf(header+body)).tip], 'R-P312')

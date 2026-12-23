@@ -171,6 +171,7 @@ function markerChip(s) {
   const chip=el('span','chip s'+state(s),s.marker)
   chip.append(el('b','',symbols[state(s)]))
   chip.title=states[state(s)]+(s.key==='0'?'':' · Y '+s.key.slice(0,-2)+' · '+s.key.at(-2)+' → '+s.key.at(-1))
+  if (s.source) chip.title+=' · '+s.source
   return chip
 }
 
@@ -231,7 +232,7 @@ function start(showExample=true) {
   clear(true)
   busy(true)
   notify('Opening the Y tree…')
-  worker = new Worker('worker.js?v=8704')
+  worker = new Worker('worker.js?v=4')
   worker.postMessage({init:true,reference:$('reference').value})
   worker.onerror = () => {
     $('markers').readOnly = false
@@ -252,7 +253,7 @@ function start(showExample=true) {
       parent = r.parent
       children = names.map(()=>[])
       for (let i=1;i<names.length;i++) children[parent[i]].push(i)
-      const title = $('reference').value === 'ftdna' ? 'FTDNA · 8704 · 18 Dec 2026' : 'YFull YTree '+r.version+' · Yleaf coordinates'
+      const title = $('reference').value === 'ftdna' ? 'FTDNA · 8704 · 18 Dec 2026' : 'YFull YTree '+r.version+' · Yleaf and FTDNA coordinates'
       $('credit').textContent = title+' · '+number(names.length)+' nodes'
       if (showExample && (!$('markers').value.trim() || $('markers').value.trim() === demo)) analyze({text:demo},true)
       else notify('Tree loaded. Open a file or press Predict to use this tree.')
@@ -272,6 +273,11 @@ function start(showExample=true) {
       r.stable === null ? 'This call depends on individual markers.' :
       'Stable through '+names[r.stable]+' when any one scored SNP is removed.'
     const details = []
+    if (r.mode !== 'Signed SNPs') {
+      const other = $('reference').value === 'yfull' ? 'FTDNA' : 'Yleaf'
+      const added = r.sites.reduce((n,s)=>n+Number(s.source===other),0)
+      if (added) details.push(number(added)+' SNPs matched using '+other+' coordinates')
+    }
     if (r.skipped) details.push(number(r.skipped)+' unmatched Y records or tokens')
     if (r.calibration && Number.isFinite(r.calibration.floor) && Number.isInteger(r.calibration.controls)) {
       const c = r.calibration
@@ -410,8 +416,8 @@ $('goPath').onclick = ()=>{
 }
 $('home').onclick = ()=>select(result.tip ?? 0)
 $('export').onclick = () => {
-  const lines=['branch\tsnp\tstate\tscore']
-  for (const s of result.sites) lines.push([names[s.node],s.marker,states[state(s)],s.weight.toFixed(5)].join('\t'))
+  const lines=['branch\tsnp\tstate\tscore\tcoordinate_source']
+  for (const s of result.sites) lines.push([names[s.node],s.marker,states[state(s)],s.weight.toFixed(5),s.source].join('\t'))
   const a=el('a','')
   a.href=URL.createObjectURL(new Blob([lines.join('\n')],{type:'text/tab-separated-values'}))
   a.download='claderunner-snps.tsv'
