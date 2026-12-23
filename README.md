@@ -1,8 +1,8 @@
 # CladeRunner · Beta 1
 
-[Open CladeRunner](https://fj-blanco.github.io/claderunner/) · [Download the offline page](https://github.com/fj-blanco/claderunner/releases/download/v1.0.0-beta.1/CladeRunner.html) · [Read the method](METHOD.md)
+[Open CladeRunner](https://fj-blanco.github.io/claderunner/) · [Download the offline page](https://github.com/fj-blanco/claderunner/releases/download/v1.0.0-beta.1.2/CladeRunner.html) · [Read the method](METHOD.md)
 
-CladeRunner traces a paternal line through the Y chromosome tree. The first screen shows a synthetic example on the FamilyTreeDNA tree. You can also select YFull. Switching trees clears the current input. Choose a file or paste a list of SNPs to replace it.
+CladeRunner traces a paternal line through the Y chromosome tree. The first screen shows a synthetic example on the FamilyTreeDNA tree. You can also select YFull. Drop a file onto **Open a file**, or paste signed SNPs and press **Predict** (Ctrl or Cmd + Enter). Switching trees clears the result and keeps pasted markers so you can run them again.
 
 Try this in **Paste SNPs**.
 

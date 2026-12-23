@@ -50,9 +50,9 @@ function notify(text) {
   $('status').hidden = !text
 }
 function busy(value) {
-  for (const id of ['paste','open','example','reference']) $(id).disabled = value
+  for (const id of ['run','drop','example','reference','build','erase']) $(id).disabled = value
 }
-function clear() {
+function clear(keepText=false) {
   result = null
   $('filters').replaceChildren()
   $('pathTitle').textContent = 'SNP path'
@@ -60,13 +60,15 @@ function clear() {
   $('path').replaceChildren()
   $('tree').replaceChildren()
   $('matches').replaceChildren()
-  $('query').value = $('file').value = $('markers').value = ''
+  $('query').value = $('file').value = ''
+  if (!keepText) $('markers').value = ''
   $('meta').textContent = $('tip').textContent = $('source').textContent = $('note').textContent = ''
   $('meta').hidden = document.querySelector('.hero').hidden = document.querySelector('.workspace').hidden = true
-  notify('Choose a file or paste signed SNPs to start.')
+  notify('')
 }
 function analyze(payload, example=false) {
-  clear()
+  clear(!payload.file)
+  $('markers').readOnly = true
   pendingDemo = example
   busy(true)
   notify('Reading markers on this device…')
@@ -74,17 +76,19 @@ function analyze(payload, example=false) {
 }
 function start(showExample=true) {
   if (worker) worker.terminate()
-  clear()
+  clear(true)
   busy(true)
   notify('Opening the Y tree…')
   worker = new Worker('worker.js?v=8704')
   worker.postMessage({init:true,reference:$('reference').value})
   worker.onerror = () => {
+    $('markers').readOnly = false
     $('reference').disabled = false
     notify('The reader could not start. Try the other tree or reload the page.')
   }
   worker.onmessage = ({data:r}) => {
     if (r.type === 'matches') return matches(r)
+    $('markers').readOnly = false
     busy(false)
     if (r.type === 'error') return notify(r.reason)
     if (r.type === 'ready') {
@@ -94,8 +98,8 @@ function start(showExample=true) {
       for (let i=1;i<names.length;i++) children[parent[i]].push(i)
       const title = $('reference').value === 'ftdna' ? 'FTDNA · 8704 · 18 Dec 2026' : 'YFull YTree '+r.version+' · Yleaf coordinates'
       $('credit').textContent = title+' · '+number(names.length)+' nodes'
-      if (showExample) analyze({text:demo},true)
-      else notify('Tree loaded. Reopen your file or paste SNPs for this reference.')
+      if (showExample && (!$('markers').value.trim() || $('markers').value.trim() === demo)) analyze({text:demo},true)
+      else notify('Tree loaded. Open a file or press Predict to use this tree.')
       return
     }
     notify('')
@@ -121,6 +125,9 @@ function start(showExample=true) {
     $('meta').hidden = !details.length
     document.querySelector('.hero').hidden = document.querySelector('.workspace').hidden = false
     select(r.tip ?? 0)
+    if (!pendingDemo && matchMedia('(max-width:720px)').matches) {
+      document.querySelector('.hero').scrollIntoView({block:'start'})
+    }
   }
 }
 function lineage(i) {
@@ -249,27 +256,75 @@ $('export').onclick = () => {
   a.click()
   setTimeout(()=>URL.revokeObjectURL(a.href),1000)
 }
-for (const [id,section] of [['paste','signed'],['open','pick'],['about','help']]) {
-  $(id).onclick=()=>{
-    for (const d of $('modal').querySelectorAll('div')) d.hidden=d.id!==section
-    $('modal').showModal()
-    if (section==='signed') $('markers').focus()
+$('about').onclick = () => $('modal').showModal()
+document.querySelector('.close').onclick = () => $('modal').close()
+$('reset').onclick = () => {
+  clear()
+  $('predictor').scrollIntoView()
+  drop.focus({preventScroll:true})
+}
+$('erase').onclick = () => {
+  clear()
+  $('markers').focus()
+}
+$('example').onclick = () => {
+  $('markers').value = demo
+  analyze({text:demo},true)
+}
+const drop = $('drop')
+drop.onclick = () => $('file').click()
+function readFiles(files) {
+  if (drop.disabled || !files.length) return
+  if (files.length > 1) {
+    notify('Choose one file at a time.')
+    return
+  }
+  analyze({file:files[0]})
+}
+$('file').onchange = () => readFiles($('file').files)
+for (const type of ['dragover','drop']) {
+  window.addEventListener(type, e => {
+    if (!e.dataTransfer.types.includes('Files')) return
+    e.preventDefault()
+    if (type === 'drop') drop.classList.remove('over')
+  })
+}
+drop.ondragover = e => {
+  if (!drop.disabled && e.dataTransfer.types.includes('Files')) {
+    e.preventDefault()
+    e.dataTransfer.dropEffect = 'copy'
+    drop.classList.add('over')
   }
 }
-document.querySelector('.close').onclick=()=>$('modal').close()
-$('modal').onclose=()=>{$('markers').value=''}
-$('reset').onclick=clear
-$('example').onclick=()=>analyze({text:demo},true)
-$('choose').onclick=()=>$('file').click()
-$('file').onchange=()=>{
-  const file=$('file').files[0]
-  if (file) { $('modal').close(); analyze({file}) }
+drop.ondragleave = () => drop.classList.remove('over')
+drop.ondrop = e => {
+  e.preventDefault()
+  readFiles(e.dataTransfer.files)
 }
-$('run').onclick=()=>{
-  const text=$('markers').value.trim()
-  if (!text) return $('markers').focus()
-  $('modal').close()
-  analyze({text})
+$('markers').oninput = () => {
+  if (result) clear(true)
+  else if (!$('run').disabled) notify('')
 }
-$('reference').onchange=()=>start(Boolean(result && pendingDemo))
+$('build').onchange = () => {
+  if (result && (result.mode.startsWith('VCF') || result.mode.startsWith('Genotypes'))) {
+    clear(true)
+    notify('Build changed. Open the file again to use this build.')
+  }
+}
+$('markers').onkeydown = e => {
+  if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') {
+    e.preventDefault()
+    $('run').click()
+  }
+}
+$('run').onclick = () => {
+  const text = $('markers').value.trim()
+  if (!text) {
+    notify('Paste SNPs first, or try the example.')
+    $('markers').focus()
+    return
+  }
+  analyze({text},text === demo)
+}
+$('reference').onchange = () => start(Boolean(result && pendingDemo))
 start()
