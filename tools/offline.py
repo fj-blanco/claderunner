@@ -38,9 +38,9 @@ def build(dest):
         + digest(style),
     )
     index = index.replace(
-        '<link rel="stylesheet" href="style.css?v=3">', "<style>" + style + "</style>"
+        '<link rel="stylesheet" href="style.css?v=5">', "<style>" + style + "</style>"
     )
-    index = index.replace('<script defer src="app.js?v=4"></script>', "")
+    index = index.replace('<script defer src="app.js?v=5"></script>', "")
     index = index.replace("</body>", "<script>" + app + "</script></body>")
     license_text = escape((root / "GPL-3.txt").read_text())
     index = index.replace(
@@ -51,6 +51,7 @@ def build(dest):
         "<details><summary>GPL v3</summary><pre>"
         + license_text
         + "</pre></details></dialog>",
+        1,
     )
     dest.write_text(index, encoding="utf-8")
 

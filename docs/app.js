@@ -39,12 +39,13 @@ function neighbourhood(center, columns) {
   }
   const options = [...nearby.values()].sort((a,b)=>a.score-b.score || b.count-a.count || a.node-b.node)
   const main = new Set([center])
+  // Keep the stable ancestor visible even when the path spans many forks.
+  if (spine.has(result.stable)) main.add(result.stable)
   const tested = chain.filter(i=>i !== center && byNode.has(i)).reverse()
   if (tested.length) main.add(tested[0])
   else if (center) main.add(parent[center])
   const neighbours = []
   const budget = columns - (options.some(x=>x.fork===center) ? 1 : 0)
-  if (main.size < budget && spine.has(result.stable)) main.add(result.stable)
   for (const option of options) {
     if (neighbours.length === 3) break
     if (!main.has(option.fork) && main.size >= budget) continue
@@ -93,7 +94,7 @@ function plot(center) {
   svg.setAttribute('preserveAspectRatio','none')
   svg.setAttribute('aria-hidden','true')
   host.replaceChildren(svg)
-  host.style.height = Math.max(96,row*55)+'px'
+  host.style.height = Math.max(102,row*69)+'px'
   const x = n => (n.level+.5)/(depth+1)
   const y = n => (n.y+.5)/row
   for (const node of visible) {
@@ -114,10 +115,11 @@ function plot(center) {
     b.style.maxWidth = (86/(depth+1))+'%'
     b.classList.toggle('trace',onCall.has(i))
     b.classList.toggle('predicted',i===result.tip)
+    const role = branchRole(i)
+    if (role) b.append(el('span','role',role))
     b.append(el('span','branchName',names[i]))
     const sites = byNode.get(i) || []
-    const counts = [0,0,0]
-    for (const s of sites) counts[state(s)]++
+    const counts = tally(sites)
     const line = el('span','tally')
     if (sites.length===1 && sites[0].marker.length<=9) {
       const k = state(sites[0])
@@ -136,6 +138,17 @@ function plot(center) {
   }
 }
 
+function branchRole(i) {
+  if (i===result.tip) return i===result.stable ? 'Stable call' : 'Prediction'
+  return i===result.stable ? 'Stable' : ''
+}
+
+function tally(sites) {
+  const counts = [0,0,0]
+  for (const s of sites) counts[state(s)]++
+  return counts
+}
+
 function inspectBranch() {
   const i = focusNode
   for (const [node,b] of chartNodes) b.setAttribute('aria-pressed',String(node===i))
@@ -145,6 +158,18 @@ function inspectBranch() {
   $('inspected').textContent = names[i]
   $('direct').replaceChildren()
   const sites = byNode.get(i) || []
+  const bar = $('breakdown')
+  bar.replaceChildren()
+  bar.hidden = sites.length < 2
+  if (!bar.hidden) {
+    tally(sites).forEach((count,k)=>{
+      if (!count) return
+      const part = el('span','s'+k,symbols[k]+number(count))
+      part.title = number(count)+' '+states[k].toLowerCase()+' SNPs'
+      part.setAttribute('aria-label',part.title)
+      bar.append(part)
+    })
+  }
   if (!sites.length) $('direct').textContent = 'No SNPs tested on this branch'
   let offset = 0
   function next() {
@@ -167,8 +192,35 @@ new ResizeObserver(()=>{
   }
 }).observe($('diagram'))
 
+function showMarker(s) {
+  const k = state(s)
+  $('markerName').textContent = s.marker
+  $('markerState').textContent = [
+    'Positive (+) · Supports the derived allele.',
+    'Negative (−) · Supports the ancestral allele.',
+    'Uncertain (?) · This SNP had no weight in the prediction.'
+  ][k]
+  $('markerState').className = 's'+k
+  const facts = $('markerFacts')
+  facts.replaceChildren()
+  function fact(label,value) {
+    facts.append(el('dt','',label),el('dd','',value))
+  }
+  fact('Branch',names[s.node])
+  fact('Tree',$('reference').selectedOptions[0].textContent)
+  if (s.key === '0') fact('Position','Unavailable for this build')
+  else {
+    fact('Position',result.build+' · Y '+number(Number(s.key.slice(0,-2))))
+    fact('Ancestral → derived',s.key.at(-2)+' → '+s.key.at(-1))
+    if (s.source) fact('Coordinates',s.source)
+  }
+  $('marker').showModal()
+}
+
 function markerChip(s) {
-  const chip=el('span','chip s'+state(s),s.marker)
+  const chip=button(s.marker,'chip s'+state(s),()=>showMarker(s))
+  chip.setAttribute('aria-haspopup','dialog')
+  chip.setAttribute('aria-label',s.marker+', '+states[state(s)].toLowerCase()+', show marker details')
   chip.append(el('b','',symbols[state(s)]))
   chip.title=states[state(s)]+(s.key==='0'?'':' · Y '+s.key.slice(0,-2)+' · '+s.key.at(-2)+' → '+s.key.at(-1))
   if (s.source) chip.title+=' · '+s.source
@@ -204,7 +256,9 @@ function clear(keepText=false) {
   showFile()
   chartCenter = undefined
   chartNodes.clear()
-  for (const id of ['diagram','direct','inspected']) $(id).replaceChildren()
+  $('stable').hidden = true
+  $('marker').close()
+  for (const id of ['diagram','direct','inspected','breakdown','stableName','markerName','markerState','markerFacts']) $(id).replaceChildren()
   result = null
   $('filters').replaceChildren()
   $('pathTitle').textContent = 'SNP path'
@@ -261,6 +315,8 @@ function start(showExample=true) {
     }
     notify('')
     result = r
+    // Capture the active build. BAM reports always use GRCh37.
+    result.build = r.mode.startsWith('BAM') || !$('build').selectedIndex ? 'GRCh37' : 'GRCh38'
     for (const s of r.sites) {
       if (!byNode.has(s.node)) byNode.set(s.node,[])
       byNode.get(s.node).push(s)
@@ -268,10 +324,13 @@ function start(showExample=true) {
     $('source').textContent = (pendingDemo ? 'Synthetic example' : r.mode)+'  ·  '+number(r.sites.length)+' matched SNPs'
     if (!$('receipt').hidden) showFile('loaded')
     $('tip').textContent = names[r.tip] || 'Unresolved'
+    const distinct = r.stable !== null && r.stable !== r.tip
+    $('stable').hidden = !distinct
+    $('stableName').textContent = distinct ? names[r.stable] : ''
     $('note').textContent = r.tip === null ? 'No branch has enough support.' :
-      r.stable === r.tip ? 'This call holds when any one scored SNP is removed.' :
-      r.stable === null ? 'This call depends on individual markers.' :
-      'Stable through '+names[r.stable]+' when any one scored SNP is removed.'
+      r.stable === r.tip ? 'This prediction holds when any one scored SNP is removed.' :
+      r.stable === null ? 'No branch stays supported across all single-SNP checks.' :
+      'This ancestor still has support when any one scored SNP is removed.'
     const details = []
     if (r.mode !== 'Signed SNPs') {
       const other = $('reference').value === 'yfull' ? 'FTDNA' : 'Yleaf'
@@ -317,8 +376,7 @@ function branch(i,cls) {
   if (i===focusNode) b.setAttribute('aria-current','true')
   const s = byNode.get(i)
   if (s) b.append(el('span','marks',number(s.length)+' SNP'+(s.length===1?'':'s')))
-  if (i===result.tip) b.append(el('span','flag','Call'))
-  else if (i===result.stable) b.append(el('span','flag','Stable'))
+  if (branchRole(i)) b.append(el('span','flag',branchRole(i)))
   else if (children[i].length) b.append(el('span','arrow','›'))
   return b
 }
@@ -342,8 +400,7 @@ function path() {
   $('pathTitle').textContent = focusNode === result.tip ? 'SNP path' : 'Path to '+names[focusNode]
   const labels = $('filters')
   labels.replaceChildren()
-  const counts = [0,0,0]
-  for (const s of result.sites) counts[state(s)]++
+  const counts = tally(result.sites)
   for (let i=0;i<3;i++) {
     const b = button('', 'toggle s'+i,()=>{filter = filter===i ? -1 : i;path()})
     b.append(el('b','',symbols[i]),el('span','',states[i]+' '+number(counts[i])))
@@ -366,7 +423,9 @@ function path() {
     function draw() {
       for (const i of filtered.slice(offset,offset+50)) {
         const row=el('div','row'+(i===result.tip?' call':''))
-        row.append(button(names[i],'node',()=>select(i)))
+        const label = button(names[i],'node',()=>select(i))
+        if (branchRole(i)) label.append(el('span','role',branchRole(i)))
+        row.append(label)
         const chips=el('div','chips')
         const sites=byNode.get(i).filter(s=>filter<0 || state(s)===filter)
         let at=0
@@ -386,7 +445,7 @@ function path() {
     }
     draw()
   }
-  group(list,'On this path')
+  group(list.reverse(),'From this branch to the root')
   group(side,'Other tested branches')
   if (!host.childElementCount) host.append(el('p','muted','No markers in this group.'))
 }
@@ -409,6 +468,11 @@ $('query').onkeydown = e => {
 }
 document.addEventListener('click',e=>{if (!e.target.closest('.search')) $('matches').hidden=true})
 $('jump').onclick = () => $('treeTitle').scrollIntoView({block:'start'})
+$('stable').onclick = ()=>{
+  select(result.stable,true)
+  chartNodes.get(result.stable)?.focus({preventScroll:true})
+  $('diagram').scrollIntoView({block:'nearest'})
+}
 $('toCall').onclick = ()=>select(result.tip ?? 0,true)
 $('goPath').onclick = ()=>{
   $('pathTitle').focus({preventScroll:true})
@@ -425,7 +489,8 @@ $('export').onclick = () => {
   setTimeout(()=>URL.revokeObjectURL(a.href),1000)
 }
 $('about').onclick = () => $('modal').showModal()
-document.querySelector('.close').onclick = () => $('modal').close()
+for (const dialog of document.querySelectorAll('dialog'))
+  dialog.querySelector('.close').onclick = () => dialog.close()
 $('reset').onclick = () => {
   clear()
   $('predictor').scrollIntoView()

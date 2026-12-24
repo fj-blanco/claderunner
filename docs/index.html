@@ -7,8 +7,8 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; worker-src 'self'; connect-src 'self'; style-src 'self'; img-src data:; base-uri 'none'; form-action 'none'">
 <title>CladeRunner · Y-DNA haplogroup predictor</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23153e77'/%3E%3Cpath d='M9 5v12l7 7v4m0-4V13l7-7m-7 12h8' stroke='%23aadaff' fill='none' stroke-width='3'/%3E%3C/svg%3E">
-<link rel="stylesheet" href="style.css?v=3">
-<script defer src="app.js?v=4"></script>
+<link rel="stylesheet" href="style.css?v=5">
+<script defer src="app.js?v=5"></script>
 </head>
 <body>
 <header><div class="wrap bar">
@@ -74,6 +74,10 @@
     <div aria-live="polite">
       <div class="data" id="source"></div>
       <h2 id="tip"></h2>
+      <button id="stable" hidden aria-controls="diagram direct">
+        <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M5 4v7q0 4 4 4h6M5 10l6-6"/><circle cx="5" cy="4" r="2"/><circle cx="15" cy="15" r="2"/></svg>
+        <span>Stable ancestor</span><strong id="stableName"></strong><span aria-hidden="true">→</span>
+      </button>
       <p id="note"></p>
     </div>
     <button id="reset">New sample ↑</button>
@@ -86,7 +90,10 @@
     </div>
     <div id="diagram"></div>
     <div class="inspect">
-      <strong id="inspected"></strong>
+      <div class="branch-detail">
+        <strong id="inspected"></strong>
+        <div id="breakdown"></div>
+      </div>
       <div id="direct" aria-live="polite"></div>
       <button class="link" id="goPath">SNP path ↓</button>
     </div>
@@ -110,13 +117,19 @@
 <dialog id="modal" aria-labelledby="help-title"><button class="close" aria-label="Close">×</button>
 <div id="help"><h2 id="help-title">Reading the tree</h2>
 <p>Each branch has a set of DNA changes called SNPs. A blue + means you carry the change. A red − means the older form was observed. An amber ? marks a result we couldn’t use. Missing markers stay blank.</p>
-<p>The prediction is the deepest branch with direct support and more than half of the model weight in its subtree. The stable branch still qualifies if you remove any one scored SNP, holding the calibration fixed.</p>
-<p>The diagram shows nearby tested branches. Blue lines trace the prediction. Dotted lines skip intermediate branches. Select a branch to check the SNPs observed there. A missing test is never counted as negative.</p>
-<p>The selected tree determines where each SNP belongs. If a position is missing, CladeRunner can use a verified coordinate for the same SNP from the other reference. Hover over a SNP or save the TSV to check its source.</p>
+<p>The prediction is the deepest branch with direct support and more than half of the model weight in its subtree. The stable branch is the deepest one that still qualifies each time we leave out a single scored SNP. This check keeps the calibration fixed. A stable result can still be wrong.</p>
+<p>The diagram shows nearby tested branches. Blue lines trace the prediction. Dotted lines skip intermediate branches. Select the stable ancestor to see its evidence, or choose any branch in the diagram. Counts refer to SNPs on that branch alone. A missing test is never counted as negative.</p>
+<p>The selected tree determines where each SNP belongs. If a position is missing, CladeRunner can use a verified coordinate for the same SNP from the other reference. Select a SNP to see its position, alleles and coordinate source when available.</p>
 <p>Switching reference trees clears your result. Select a branch to see the markers along its path. Other tested branches appear below it. Choosing a different branch only changes the view.</p>
 <p>This is an experimental estimate of one paternal line. Sparse coverage, sequencing errors and missing branches can change the result.</p>
 <p>Files are read in this tab. The site has no analytics. Saved reports contain genetic data. Keep them private.</p>
 <p><a target="_blank" rel="noreferrer" href="https://github.com/fj-blanco/claderunner/blob/main/METHOD.md">Method and limitations ↗</a></p>
 <p id="rights">Tree and SNP names adapted from <a target="_blank" rel="noreferrer" href="https://github.com/YFullTeam/YTree">YFull YTree</a> under <a target="_blank" rel="noreferrer" href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>. The default index uses the <a target="_blank" rel="noreferrer" href="https://www.familytreedna.com/public/y-dna-haplotree">FamilyTreeDNA public Y tree</a>, release 8704. YFull positions and alleles come from FamilyTreeDNA and <a target="_blank" rel="noreferrer" href="https://github.com/genid/Yleaf">Yleaf</a> under <a href="GPL-3.txt" target="_blank" rel="noreferrer">GPL v3</a>. No endorsement implied.</p>
 </div></dialog>
+<dialog id="marker" aria-labelledby="markerName">
+  <button class="close" aria-label="Close marker details">×</button>
+  <h2 id="markerName"></h2>
+  <p id="markerState"></p>
+  <dl id="markerFacts"></dl>
+</dialog>
 </body></html>
