@@ -49,6 +49,8 @@ class ReaderTest(unittest.TestCase):
             with pysam.AlignmentFile(path, "rb") as bam:
                 report = analyze(bam)
             self.assertEqual(report["tip"], "R-DF27")
+            self.assertEqual(report["model"], "H")
+            self.assertEqual(report["format"], "claderunner-beta2")
             self.assertEqual(report["families"], 9)
             self.assertEqual(len(report["sites"]), 9)
             self.assertNotIn("synthetic", str(report))

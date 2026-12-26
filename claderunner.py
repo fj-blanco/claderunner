@@ -87,12 +87,14 @@ def predict(tree, panel, obs, percent=100):
     z = tuple(v[train] for v in obs)
     all_train = np.ones(len(z[0]), dtype=bool)
 
-    def place(w):
-        return tree.place(aggregate(z, panel, all_train, w)[-1])
-
-    before = place(likelihoods(z, panel))
-    fit = calibrate(tree, panel, z, before.stable)
-    after = place(calibrated_llr(z, panel, fit.floor)) if fit.floor else before
+    raw = aggregate(z, panel, all_train, likelihoods(z, panel))[-1]
+    anchor = tree.calibration_anchor(raw)
+    fit = calibrate(tree, panel, z, anchor.stable)
+    before = tree.place(raw)
+    if not fit.floor:
+        return before, before, fit
+    corrected = calibrated_llr(z, panel, fit.floor)
+    after = tree.place(aggregate(z, panel, all_train, corrected)[-1])
     return after, before, fit
 
 
@@ -155,7 +157,8 @@ def analyze(reads, reserve=False, tree_name="ftdna"):
     w = calibrated_llr(obs, panel, fit.floor) if fit.floor else likelihoods(obs, panel)
     weights = aggregate(obs, panel, mask, w)[-1]
     result = dict(
-        format="claderunner-beta1",
+        format="claderunner-beta2",
+        model="H",
         reference="ftdna-8704" if tree_name == "ftdna" else "yfull",
         **asdict(call),
         calibration=asdict(fit),
@@ -172,7 +175,7 @@ def analyze(reads, reserve=False, tree_name="ftdna"):
 def main():
     import pysam
 
-    p = argparse.ArgumentParser(description="CladeRunner · Beta 1")
+    p = argparse.ArgumentParser(description="CladeRunner · Beta 2")
     p.add_argument("bam", type=Path, help="Indexed GRCh37 BAM, one individual")
     p.add_argument(
         "--reserve",

@@ -1,8 +1,12 @@
-# CladeRunner · Beta 1
+# CladeRunner · Beta 2
 
-[Open CladeRunner](https://fj-blanco.github.io/claderunner/) · [Download the offline page](https://github.com/fj-blanco/claderunner/releases/download/v1.0.0-beta.1.5/CladeRunner.html) · [Read the method](METHOD.md)
+[Open CladeRunner](https://fj-blanco.github.io/claderunner/) · [Download the offline page](https://github.com/fj-blanco/claderunner/releases/download/v1.0.0-beta.2/CladeRunner.html) · [Read the method](METHOD.md)
 
 CladeRunner traces a paternal line through the Y chromosome tree. The first screen shows a synthetic example on the FamilyTreeDNA tree. You can also select YFull. Drop a file onto **Open a file**, or paste signed SNPs and press **Predict** (Ctrl or Cmd + Enter). Switching trees clears the result and keeps pasted markers so you can run them again.
+
+Beta 2 uses model H. The original score and a second score that accounts for gaps in the tested branches must both support the prediction. With sparse evidence, the result may move to an ancestor or remain unresolved. Include upstream markers when you paste a short SNP list.
+
+For ancient DNA, use the [local BAM reader](#bam) to account for damage near fragment ends. The browser uses those corrected scores when you open its JSON report. Genotype files alone cannot recover the positions of bases within fragments.
 
 Try this in **Paste SNPs**.
 
@@ -12,7 +16,7 @@ M269+ L23+ L51+ L11+ L151+ P312+ DF27+ U106- L21- Z195?
 
 The file panel shows the file name and the number of matched SNPs once the analysis finishes. Use **Replace file** for another sample or **Remove** to clear the result.
 
-The diagram shows a selection of nearby branches. Blue lines follow the prediction. Dotted lines skip intermediate branches. Select **Stable ancestor** to inspect the branch that still has support when you remove any one scored SNP. **Back to prediction** returns to the original call. Exploring a branch leaves the prediction unchanged.
+The diagram shows a selection of nearby branches. Blue lines follow the prediction. Dotted lines skip intermediate branches. Select **Stable ancestor** to inspect the branch that still has support when you set any one SNP score to zero. **Back to prediction** returns to the original call. Exploring a branch leaves the prediction unchanged.
 
 A blue **+** supports the derived allele. A red **−** supports the ancestral allele. An amber **?** marks evidence the caller set aside. A missing SNP has no vote. Select a SNP to see its branch, alleles and coordinate source when available. The SNP path starts at the selected branch and runs back toward the root. The three counters filter the list. **Save TSV** exports all matched markers.
 
@@ -43,7 +47,7 @@ With `--reserve`, the reader uses about one fifth of the families to fit and pre
 
 ## Engine
 
-The [Rust engine](src/lib.rs) runs in WebAssembly. It scores the tree and checks how far the call survives removing one marker. The [browser reader](docs/worker.js) parses local files and computes site evidence. The [Python reader](claderunner.py) handles BAM, fits the molecular error model and writes a report that the browser can read. The [method](METHOD.md) explains the assumptions.
+The [Rust engine](src/lib.rs) runs in WebAssembly. It scores the tree and checks how far the call survives removing one marker. The [browser reader](docs/worker.js) parses local files and computes site evidence. The [Python reader](claderunner.py) handles BAM, fits the molecular error model and runs the same WebAssembly module through Wasmtime. The resulting JSON report also opens in the browser. The [method](METHOD.md) explains the assumptions.
 
 ## Run locally
 
@@ -68,7 +72,7 @@ python3 tools/pack.py
 python3 tools/offline.py CladeRunner.html
 ```
 
-With Node 22 or newer and the Python environment above, `.venv/bin/python tests/parity.py` compares the Rust and Python calls on simulated inputs for both references.
+With Node 22 or newer and the Python environment above, `.venv/bin/python tests/parity.py` compares the browser and desktop paths on simulated inputs for both references.
 
 ## Reference
 
@@ -81,8 +85,8 @@ The default is the FamilyTreeDNA public Y tree, release **8704** from 18 Decembe
 
 The trees share SNP coordinates. The selected tree still determines which branch gets each observation. For example, a SNP can have a name in YFull and a position in FamilyTreeDNA. When the [catalogue checks](METHOD.md#shared-snp-coordinates) pass, CladeRunner can read that SNP from a VCF on either tree. Hover over the SNP or look at `coordinate_source` in the TSV to see where the position came from.
 
-Saved BAM reports keep their original marker IDs and observations. To include newly mapped positions, run the BAM reader again with the updated module.
+Beta 1 JSON reports reopen under the new model. A reserve check is shown only when the original and new predictions name the same branch. Saved BAM reports keep their original marker IDs and observations. To include newly mapped positions, run the BAM reader again with the updated module.
 
 Both trees are bundled. CladeRunner never queries a DNA provider while you work. A branch may have a name and no mapped positions. These are fixed snapshots. A provider’s current tree may differ.
 
-Beta 1 is experimental. Please use synthetic examples when reporting a problem.
+Beta 2 is experimental. Please use synthetic examples when reporting a problem.

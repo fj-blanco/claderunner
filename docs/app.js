@@ -286,7 +286,7 @@ function start(showExample=true) {
   clear(true)
   busy(true)
   notify('Opening the Y tree…')
-  worker = new Worker('worker.js?v=4')
+  worker = new Worker('worker.js?v=6')
   worker.postMessage({init:true,reference:$('reference').value})
   worker.onerror = () => {
     $('markers').readOnly = false
@@ -327,10 +327,10 @@ function start(showExample=true) {
     const distinct = r.stable !== null && r.stable !== r.tip
     $('stable').hidden = !distinct
     $('stableName').textContent = distinct ? names[r.stable] : ''
-    $('note').textContent = r.tip === null ? 'No branch has enough support.' :
-      r.stable === r.tip ? 'This prediction holds when any one scored SNP is removed.' :
+    $('note').textContent = r.tip === null ? (r.sites.some(s=>s.weight>0) ? 'No branch passed both checks. Include upstream SNPs if you have them.' : 'No branch has positive support.') :
+      r.stable === r.tip ? 'This branch keeps its support when any one SNP score is set to zero.' :
       r.stable === null ? 'No branch stays supported across all single-SNP checks.' :
-      'This ancestor still has support when any one scored SNP is removed.'
+      'This ancestor keeps its support when any one SNP score is set to zero.'
     const details = []
     if (r.mode !== 'Signed SNPs') {
       const other = $('reference').value === 'yfull' ? 'FTDNA' : 'Yleaf'
@@ -341,7 +341,7 @@ function start(showExample=true) {
     if (r.calibration && Number.isFinite(r.calibration.floor) && Number.isInteger(r.calibration.controls)) {
       const c = r.calibration
       details.push(c.controls ? number(c.controls)+' controls · residual rate '+(100*c.floor).toFixed(3)+'%' : 'No calibration controls')
-      if (r.percent === 20) details.push('20% of families · held-out evidence '+r.holdout)
+      if (r.percent === 20) details.push('20% of families · '+(r.holdout ? 'held-out evidence '+r.holdout : 'no reserve check for this prediction'))
     }
     $('meta').textContent = details.join(' · ')
     $('meta').hidden = !details.length

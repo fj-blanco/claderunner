@@ -71,6 +71,20 @@ class MolecularTests(unittest.TestCase):
         self.assertGreater(fit.floor, 0.999)
         self.assertTrue(np.all(np.isfinite(calibrated_llr(x, self.panel, fit.floor))))
 
+    def test_damage_is_directional_and_decays_from_the_fragment_end(self):
+        # C/T site and a complementary G/A site. Vary only the end distances.
+        panel = np.array([[10, 20], [1, 2], [1, 2], [3, 0]])
+        z = self.obs([0, 0, 0, 1, 1, 1], [3, 3, 3, 0, 0, 0])
+        z[4][:] = [0, 40, 40, 0, 40, 40]
+        z[5][:] = [40, 0, 40, 40, 0, 40]
+        for floor in (0., .02):
+            w = calibrated_llr(z, panel, floor)
+            self.assertLess(w[0], w[2])
+            self.assertAlmostEqual(w[1], w[2])
+            self.assertLess(w[4], w[5])
+            self.assertAlmostEqual(w[3], w[5])
+            self.assertAlmostEqual(w[0], w[4])
+
     def test_lower_support_for_unexpected_transitions(self):
         z = self.obs([5, 6], [3, 2])
         base = likelihoods(z, self.panel)

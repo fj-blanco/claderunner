@@ -44,29 +44,38 @@ clipped to $[-6,6]$. This is a symmetric beta-binomial likelihood ratio with the
 
 ## Placement
 
-The reference assigns each retained SNP to one incoming edge. Each node represents a possible endpoint. All endpoints start with equal weight. Assuming independent sites conditional on the path, the all-ancestral likelihood is a common factor. Cancelling it gives
+A tree contains much more detail in some lineages than in others. Equal weight for each possible endpoint can favor a branch simply because the catalogue contains more descendants. Beta 2 (model H) keeps the original placement as a first check and asks whether the branch also has majority support under a second model.
+
+### First check
+
+Sum the site scores on each edge. For each endpoint, add the edge scores on its path from the root and exponentiate the sum. This gives its relative weight under equal prior weight per endpoint. The root is a possible endpoint. Divide the sum in a candidate subtree by the total over all endpoints.
+
+### Consensus check
+
+Construct two distributions on the same reference tree.
+
+- On the full tree, stopping and entering each child are equally likely at every fork, including nodes with one child.
+- On the observable tree, keep the root and routes to edges with scored sites, including negative evidence. Skip untested stretches with only one active child. Keep the option to stop at the remaining nodes, including untested forks. A site with zero score is excluded before this step.
+
+Group each endpoint by the last scored edge on its path, or by the root if there is none. For each distribution, add the prior mass that stops on the scored edge and separately total the mass continuing through it to an unscored endpoint in that group.
+
+An ancient lineage can separate before all mutations assigned to the terminal edge have occurred. With no known ordering of those mutations, assume a uniform fraction $u$ traversed and conditionally independent marker states given $u$. If the edge carries scores $x_j$, its likelihood factor for stopping on the edge is
 
 $$
-L_v = L_{\mathrm{parent}(v)} + \sum_{j\in v}x_j,\qquad L_{\mathrm{root}}=0.
+F=\int_0^1\prod_j(1-u+u e^{x_j})\,du.
 $$
 
-Write $T_v$ for the subtree rooted at $v$. Its share of the weight is
+Continuing past it uses $G=\exp(\sum_j x_j)$. Under each distribution the class weight is the likelihood of reaching the edge's parent times the sum of the two prior contributions, $p_{stop}F+p_{beyond}G$. Use unit likelihood for the root class. This integrates over mutation order uncertainty. It does not estimate a sample's age or repair damaged DNA.
 
-$$
-m_v = \frac{\sum_{u\in T_v}\exp L_u}{\sum_u \exp L_u}.
-$$
+Take the geometric mean of the two weights **within each class**, normalize across classes, then sum the classes belonging to each candidate subtree. Pooling happens before the subtree sums. This geometric mean is the distribution minimizing the sum of KL divergences from the consensus to the two normalized class distributions.
 
-The call is the deepest node with $m_v>1/2$ and a positive sum on its own edge. Two disjoint subtrees cannot both hold a majority. If no branch qualifies the result is unresolved. Densely sampled subtrees have more prior weight, so a change of reference can move a call. These weights are conditional on the model and tree. They do not measure accuracy in a population.
+Return the deepest branch with positive direct evidence and more than half of the total weight in its subtree under **both** checks. Otherwise report an unresolved result. A single positive SNP may still be visible on a branch even when the path to it is uncertain. Neither weight is a calibrated probability that a published haplogroup label is correct.
 
 ### Stability
 
-Dropping site $j$ on edge $w$ multiplies the weight of $T_w$ by $\exp(-x_j)$. With $c=\exp(-x_j)-1$, the new share is
+Set one scored site's log odds to zero at a time, keeping the original panel, class membership and molecular calibration fixed. A stable branch needs positive direct evidence and both majorities in the original call and every such check. Report the deepest qualifying branch on the predicted path. This tests the contribution of the evidence, not the effect of redesigning the panel.
 
-$$
-m'_v=\frac{m_v+c\,m(T_v\cap T_w)}{1+c\,m_w}.
-$$
-
-The intersection is empty or one of the two subtrees. The stable branch is the deepest node whose direct evidence stays positive and whose share stays above half after every single-site deletion. The other scores remain fixed. This test misses errors shared across sites.
+For an edge with a masked site, the likelihood for each strict descendant class changes by a factor of $e^{-x_j}$. Recompute the terminal factor for the edge's own class without that site. On a given edge, removing its strongest positive or strongest negative gives the extreme changes, since the likelihood factor is monotone in the score at every traversal fraction. The implementation checks both extremes and the loss of local support. Correlated errors can survive this check.
 
 ## Molecular calibration for BAM
 
@@ -92,13 +101,13 @@ Sum the log ratios across retained families before applying the polarity mixture
 
 ### Which observations can estimate the residual rate?
 
-First place the sample with $f=0$. Consider a site on a branch disjoint from the initial stable subtree, with ancestral C or G and a derived allele different from the damage product. For example, on a C/A marker a T matches neither tree allele. Under the assumed placement the ancestral base is expected. The indicator $z_i$ of a damage product at a control has probability
+Use the original uniform-endpoint check alone with $f=0$ to choose a stable calibration anchor by masking one score at a time. This keeps control selection independent of the new consensus rule. Consider a site on a branch disjoint from the initial stable subtree, with ancestral C or G and a derived allele different from the damage product. For example, on a C/A marker a T matches neither tree allele. Under the assumed placement the ancestral base is expected. The indicator $z_i$ of a damage product at a control has probability
 
 $$
 p_i(f)=b_i+c_i[d_i+(1-d_i)f].
 $$
 
-Maximize the sum of Bernoulli log likelihoods over $0\le f<1$. Each term is concave because $p_i$ is affine. Use zero if the derivative there is nonpositive. Otherwise find the derivative’s zero by bisection, approaching one from below if needed. With no stable branch or no controls, retain zero. Recompute the likelihoods and place once more.
+Maximize the sum of Bernoulli log likelihoods over $0\le f<1$. Each term is concave because $p_i$ is affine. Use zero if the derivative there is nonpositive. Otherwise find the derivative’s zero by bisection, approaching one from below if needed. With no stable branch or no controls, retain zero. Apply the fitted rate to the likelihoods and run both placement checks. The command-line reader uses the same Rust module as the browser through Wasmtime.
 
 This is a plug-in estimate. It depends on the initial placement, assumes the chosen controls carry ancestral alleles and treats their observations as independent. A small control set can yield an extreme estimate. The residual rate can reflect several processes and cannot identify contamination or date a sample.
 

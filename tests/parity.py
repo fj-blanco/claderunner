@@ -24,7 +24,7 @@ def cases(name):
             outcome = tree.place(weight)
             yield dict(
                 reference="ftdna-8704" if name == "ftdna" else name,
-                format="claderunner-beta1",
+                format="claderunner-beta2",
                 sites=[[int(ids[i]), weight[i]] for i in sample],
                 tip=outcome.tip,
                 stable=outcome.stable,

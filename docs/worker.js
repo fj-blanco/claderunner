@@ -12,7 +12,7 @@ async function unpack(module, key) {
 
 async function load(key) {
   reference = key === 'yfull' ? 'yfull' : 'ftdna-8704'
-  const bytes = self.moduleBytes || await (await fetch('claderunner.wasm?v=4')).arrayBuffer()
+  const bytes = self.moduleBytes || await (await fetch('claderunner.wasm?v=6')).arrayBuffer()
   const module = await WebAssembly.compile(bytes)
   engine = (await WebAssembly.instantiate(module)).exports
   const raw = await unpack(module,reference)
@@ -170,8 +170,8 @@ async function analyze({text, file, build}) {
   else if (/\.json$/i.test(file.name)) {
     if (file.size > 20000000) throw Error('This report is too large.')
     const report = JSON.parse(await file.text())
-    if (report.format !== 'claderunner-beta1' || !Array.isArray(report.sites))
-      throw Error('Choose a CladeRunner Beta 1 report.')
+    if (!['claderunner-beta1','claderunner-beta2'].includes(report.format) || !Array.isArray(report.sites))
+      throw Error('Choose a CladeRunner BAM report.')
     if (report.reference !== reference) throw Error('This report uses a different tree. Select the matching reference and reopen the report.')
     for (const [id,x] of report.sites) {
       if (!Number.isInteger(id) || id<0 || id>=nodes.length || !Number.isFinite(x) || seen.has(id))
@@ -182,7 +182,7 @@ async function analyze({text, file, build}) {
     build = 0
     calibration = report.calibration
     percent = report.percent
-    holdout = report.reserve?.status
+    holdout = report.reserve && {tip:report.tip,status:report.reserve.status}
   } else {
     if (/\.(bam|cram|bai|zip|bed)$/i.test(file.name))
       throw Error('Run the BAM reader locally, then open its JSON report. ZIP and PLINK files are unsupported.')
@@ -240,7 +240,11 @@ async function analyze({text, file, build}) {
     return {node, marker:label || markers.split('/')[0], weight:polarize(x), key, source}
   })
   sites.sort((a,b) => a.node-b.node)
-  postMessage({type:'result', sites, skipped, mode, calibration, holdout, percent, ...place(sites)})
+  const prediction = place(sites)
+  // Older reports may have tested a different branch in the reserved reads.
+  const verified = holdout && prediction.tip && names[prediction.tip] === holdout.tip
+  postMessage({type:'result', sites, skipped, mode, calibration, percent,
+    holdout:verified ? holdout.status : null, ...prediction})
 }
 
 self.onmessage = async ({data}) => {

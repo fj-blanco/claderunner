@@ -8,13 +8,13 @@
 <title>CladeRunner · Y-DNA haplogroup predictor</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23153e77'/%3E%3Cpath d='M9 5v12l7 7v4m0-4V13l7-7m-7 12h8' stroke='%23aadaff' fill='none' stroke-width='3'/%3E%3C/svg%3E">
 <link rel="stylesheet" href="style.css?v=5">
-<script defer src="app.js?v=5"></script>
+<script defer src="app.js?v=6"></script>
 </head>
 <body>
 <header><div class="wrap bar">
 <div class="brand"><svg viewBox="0 0 36 36" aria-hidden="true"><rect width="36" height="36" rx="10" fill="#1c4b89"/><path d="M17 29V15l8-8M17 24l-8-8V8m8 12h10" stroke="#bde2ff" stroke-width="2.4" fill="none"/><g fill="#bde2ff"><circle cx="25" cy="7" r="2.5"/><circle cx="9" cy="8" r="2.5"/><circle cx="27" cy="20" r="2.5"/></g></svg>CladeRunner </div>
 <nav aria-label="Main"><a aria-current="page" href="#predictor">Predictor</a><button id="about">How it works</button><a href="https://github.com/fj-blanco/claderunner" target="_blank" rel="noopener noreferrer">GitHub ↗</a></nav>
-<small class="version">Beta 1</small>
+<small class="version">Beta 2</small>
 </div></header>
 <main id="predictor" class="wrap">
 <div class="tools">
@@ -117,7 +117,9 @@
 <dialog id="modal" aria-labelledby="help-title"><button class="close" aria-label="Close">×</button>
 <div id="help"><h2 id="help-title">Reading the tree</h2>
 <p>Each branch has a set of DNA changes called SNPs. A blue + means you carry the change. A red − means the older form was observed. An amber ? marks a result we couldn’t use. Missing markers stay blank.</p>
-<p>The prediction is the deepest branch with direct support and more than half of the model weight in its subtree. The stable branch is the deepest one that still qualifies each time we leave out a single scored SNP. This check keeps the calibration fixed. A stable result can still be wrong.</p>
+<p>CladeRunner checks the full tree and the branches your SNPs can distinguish. A prediction needs direct support and a majority in both the original and consensus scores. A short list of positive SNPs may leave the result unresolved.</p>
+<p>The stable branch still passes both checks when we set any one SNP’s score to zero. This keeps the panel and calibration fixed. A stable result can still be wrong.</p>
+<p>For ancient DNA, the <a target="_blank" rel="noreferrer" href="https://github.com/fj-blanco/claderunner#bam">local BAM reader</a> accounts for C→T and G→A changes near fragment ends. Open its JSON report here. VCF, raw genotypes and signed SNPs lack the fragment data for this correction.</p>
 <p>The diagram shows nearby tested branches. Blue lines trace the prediction. Dotted lines skip intermediate branches. Select the stable ancestor to see its evidence, or choose any branch in the diagram. Counts refer to SNPs on that branch alone. A missing test is never counted as negative.</p>
 <p>The selected tree determines where each SNP belongs. If a position is missing, CladeRunner can use a verified coordinate for the same SNP from the other reference. Select a SNP to see its position, alleles and coordinate source when available.</p>
 <p>Switching reference trees clears your result. Select a branch to see the markers along its path. Other tested branches appear below it. Choosing a different branch only changes the view.</p>

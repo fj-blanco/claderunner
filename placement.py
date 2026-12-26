@@ -27,7 +27,7 @@ class Tree:
         self.index = {k: i for i, k in enumerate(names)}
         self.sites = np.asarray(sites)
         n = len(names)
-        parents = np.asarray(parents)
+        parents = self.parents = np.asarray(parents)
         depth = np.zeros(n, dtype=int)
         self.end = np.arange(1, n + 1)
         for i in range(1, n):
@@ -45,6 +45,16 @@ class Tree:
             self.levels.append((ids, parents[ids]))
 
     def place(self, llr):
+        from engine import placement
+
+        if llr.shape != self.sites.shape or not np.isfinite(llr).all():
+            raise ValueError("Invalid site log likelihoods")
+        used = np.flatnonzero(llr)
+        tip, stable = placement(self.parents, self.sites[used], polarize(llr[used]))
+        return Placement(self.names[tip] if tip else None, self.names[stable] if stable else None)
+
+    def calibration_anchor(self, llr):
+        """Keep the original uniform-endpoint anchor for noise estimation."""
         if llr.shape != self.sites.shape or not np.isfinite(llr).all():
             raise ValueError("Invalid site log likelihoods")
         used = np.flatnonzero(llr)
