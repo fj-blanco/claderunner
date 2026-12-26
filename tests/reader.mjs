@@ -66,7 +66,7 @@ assert.equal(sparseFT.tip, null)
 const supported = await ask({text:'M207+ M173+ M343+ M269+ L23+ L51+ L52+ L11+ L151+ P312+ DF27+ U106- U152- L21- Z195?',build:0})
 assert.equal(ft.names[supported.tip], 'R-DF27')
 assert.equal(ft.names[supported.stable], 'R-L151')
-for (const format of ['claderunner-beta1','claderunner-beta2']) {
+for (const format of ['claderunner','claderunner-beta1','claderunner-beta2']) {
   const report = {format,reference:'ftdna-8704',sites:[[1,2]],percent:20,tip:'old',reserve:{status:'support'}}
   const saved = await ask({file:new File([JSON.stringify(report)],'report.json'),build:0})
   assert.equal(saved.type,'result')

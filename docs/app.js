@@ -286,7 +286,7 @@ function start(showExample=true) {
   clear(true)
   busy(true)
   notify('Opening the Y tree…')
-  worker = new Worker('worker.js?v=6')
+  worker = new Worker('worker.js?v=7')
   worker.postMessage({init:true,reference:$('reference').value})
   worker.onerror = () => {
     $('markers').readOnly = false

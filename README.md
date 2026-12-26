@@ -1,10 +1,10 @@
-# CladeRunner · Beta 2
+# CladeRunner
 
-[Open CladeRunner](https://fj-blanco.github.io/claderunner/) · [Download the offline page](https://github.com/fj-blanco/claderunner/releases/download/v1.0.0-beta.2/CladeRunner.html) · [Read the method](METHOD.md)
+[Open CladeRunner](https://fj-blanco.github.io/claderunner/) · [Download the offline page](https://github.com/fj-blanco/claderunner/releases/download/2026-12-26/CladeRunner.html) · [Read the method](METHOD.md)
 
 CladeRunner traces a paternal line through the Y chromosome tree. The first screen shows a synthetic example on the FamilyTreeDNA tree. You can also select YFull. Drop a file onto **Open a file**, or paste signed SNPs and press **Predict** (Ctrl or Cmd + Enter). Switching trees clears the result and keeps pasted markers so you can run them again.
 
-Beta 2 uses model H. The original score and a second score that accounts for gaps in the tested branches must both support the prediction. With sparse evidence, the result may move to an ancestor or remain unresolved. Include upstream markers when you paste a short SNP list.
+CladeRunner checks each prediction against the full tree and the branches your markers can distinguish. With sparse evidence, the result may move to an ancestor or remain unresolved. Include upstream markers when you paste a short SNP list.
 
 For ancient DNA, use the [local BAM reader](#bam) to account for damage near fragment ends. The browser uses those corrected scores when you open its JSON report. Genotype files alone cannot recover the positions of bases within fragments.
 
@@ -85,8 +85,8 @@ The default is the FamilyTreeDNA public Y tree, release **8704** from 18 Decembe
 
 The trees share SNP coordinates. The selected tree still determines which branch gets each observation. For example, a SNP can have a name in YFull and a position in FamilyTreeDNA. When the [catalogue checks](METHOD.md#shared-snp-coordinates) pass, CladeRunner can read that SNP from a VCF on either tree. Hover over the SNP or look at `coordinate_source` in the TSV to see where the position came from.
 
-Beta 1 JSON reports reopen under the new model. A reserve check is shown only when the original and new predictions name the same branch. Saved BAM reports keep their original marker IDs and observations. To include newly mapped positions, run the BAM reader again with the updated module.
+You can reopen older JSON reports in CladeRunner. A reserve check is shown only when the original and new predictions name the same branch. Saved BAM reports keep their original marker IDs and observations. To include newly mapped positions, run the BAM reader again with the updated module.
 
 Both trees are bundled. CladeRunner never queries a DNA provider while you work. A branch may have a name and no mapped positions. These are fixed snapshots. A provider’s current tree may differ.
 
-Beta 2 is experimental. Please use synthetic examples when reporting a problem.
+CladeRunner is experimental. Please use synthetic examples when reporting a problem.

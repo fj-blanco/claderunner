@@ -44,7 +44,7 @@ clipped to $[-6,6]$. This is a symmetric beta-binomial likelihood ratio with the
 
 ## Placement
 
-A tree contains much more detail in some lineages than in others. Equal weight for each possible endpoint can favor a branch simply because the catalogue contains more descendants. Beta 2 (model H) keeps the original placement as a first check and asks whether the branch also has majority support under a second model.
+A tree contains much more detail in some lineages than in others. Equal weight for each possible endpoint can favor a branch simply because the catalogue contains more descendants. CladeRunner checks whether the branch has majority support under both the uniform and consensus scores.
 
 ### First check
 

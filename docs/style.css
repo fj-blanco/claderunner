@@ -23,7 +23,6 @@ header{background:var(--navy);color:white}
 .bar{height:58px;gap:32px}
 .brand{font-size:20px;font-weight:700;letter-spacing:-.4px;gap:9px}
 .brand svg{width:32px}
-.version{margin-left:auto;background:#ffffff12;border:1px solid #ffffff36;color:#d9e5f4;border-radius:6px;padding:3px 8px;font:12px var(--mono);white-space:nowrap}
 nav{height:100%;gap:22px;color:#c4d2e5}
 nav a,nav button{display:flex;align-items:center;height:100%;text-decoration:none;color:inherit;font-weight:450;border-bottom:2px solid transparent;padding-top:2px}
 nav a[aria-current]{color:white;border-color:#509df9}
@@ -213,7 +212,6 @@ dialog p{margin:13px 0 19px}
   .bar{gap:12px}
   nav a{display:none}
   nav{margin-left:auto;font-size:13px}
-  .version{margin-left:0;font-size:11px;padding:3px 6px}
   .tools{display:grid;grid-template-columns:1fr auto;gap:6px}
   .tools>div{display:contents}
   h1{grid-column:1/-1}
@@ -253,7 +251,6 @@ dialog p{margin:13px 0 19px}
   .primary svg{display:none}
 }
 @media(max-width:360px){
-  .version{display:none}
   .privacy{font-size:12px}
   .buttons #syntax{width:100%}
 }

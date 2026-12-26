@@ -170,7 +170,7 @@ async function analyze({text, file, build}) {
   else if (/\.json$/i.test(file.name)) {
     if (file.size > 20000000) throw Error('This report is too large.')
     const report = JSON.parse(await file.text())
-    if (!['claderunner-beta1','claderunner-beta2'].includes(report.format) || !Array.isArray(report.sites))
+    if (!['claderunner','claderunner-beta1','claderunner-beta2'].includes(report.format) || !Array.isArray(report.sites))
       throw Error('Choose a CladeRunner BAM report.')
     if (report.reference !== reference) throw Error('This report uses a different tree. Select the matching reference and reopen the report.')
     for (const [id,x] of report.sites) {

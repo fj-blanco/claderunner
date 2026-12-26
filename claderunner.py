@@ -157,7 +157,7 @@ def analyze(reads, reserve=False, tree_name="ftdna"):
     w = calibrated_llr(obs, panel, fit.floor) if fit.floor else likelihoods(obs, panel)
     weights = aggregate(obs, panel, mask, w)[-1]
     result = dict(
-        format="claderunner-beta2",
+        format="claderunner",
         model="H",
         reference="ftdna-8704" if tree_name == "ftdna" else "yfull",
         **asdict(call),
@@ -175,7 +175,7 @@ def analyze(reads, reserve=False, tree_name="ftdna"):
 def main():
     import pysam
 
-    p = argparse.ArgumentParser(description="CladeRunner · Beta 2")
+    p = argparse.ArgumentParser(description="CladeRunner")
     p.add_argument("bam", type=Path, help="Indexed GRCh37 BAM, one individual")
     p.add_argument(
         "--reserve",
